@@ -75,8 +75,9 @@ function nearestCell(name, lon, lat) {
   const cc = Math.floor(((lon + 180) / 360) * W);
   const rr = Math.floor(((90 - lat) / 180) * H);
   let best = null, bd = Infinity;
-  for (let r = Math.max(0, rr - 8); r <= Math.min(H - 1, rr + 8); r++)
-    for (let c = Math.max(0, cc - 8); c <= Math.min(W - 1, cc + 8); c++) {
+  const RAD = Math.round((8 * W) / 180); // search radius scales with the map's resolution
+  for (let r = Math.max(0, rr - RAD); r <= Math.min(H - 1, rr + RAD); r++)
+    for (let c = Math.max(0, cc - RAD); c <= Math.min(W - 1, cc + RAD); c++) {
       const i = r * W + c;
       if (base[i] !== id || !prov[i]) continue;
       const d = (r - rr) ** 2 + (c - cc) ** 2;

@@ -10,6 +10,9 @@ data = json.loads(src[src.index("{"):src.rindex("}") + 1])
 W, H, names, runs = data["w"], data["h"], data["names"], data["runs"]
 grid = np.array(sum(([runs[k]] * runs[k + 1] for k in range(0, len(runs), 2)), []), dtype=np.int32)
 
+# Province counts were tuned on the 180 x 90 grid; scale cell counts back to that size.
+SCALE = (180 * 90) / (W * H)
+
 BIG = {"Chinese warlords": 12, "United States": 12, "USSR": 15}
 
 def k_for(nation, cells):
@@ -41,7 +44,7 @@ for nid, name in enumerate(names):
     if nid <= 1: continue                           # sea and unnamed land
     cells = np.where(grid == nid)[0]
     if len(cells) == 0: continue
-    k = min(k_for(name, len(cells)), len(cells))
+    k = min(k_for(name, len(cells) * SCALE), len(cells))
     xy = np.stack([cells % W, cells // W], 1).astype(float)
     lab = kmeans(xy, k) if k > 1 else np.zeros(len(cells), dtype=int)
     for j in range(k):

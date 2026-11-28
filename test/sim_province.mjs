@@ -1,11 +1,12 @@
 // Headless check of the province rules: setup, Japan gate, and a full campaign run with a greedy China policy.
+import { PROVINCES } from "../js/provinces.js";
 import * as G from "../js/game.js";
 import { STAGES } from "../js/content.js";
 import * as R from "../js/rules.js";
 const assert = (c, m) => { if (!c) { console.error("FAIL:", m); process.exitCode = 1; } else console.log("ok:", m); };
 
 const g = G.Game.create();
-assert(g.P === 413, "413 province slots (0 unused)");
+assert(g.P === PROVINCES.provNation.length, "province table matches the generated file");
 assert(STAGES.length === 8, "8 stages");
 assert(g.S.stage === 0, "starts at stage 0");
 assert(g.S.japanHostile === false, "Japan not hostile at start");

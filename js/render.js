@@ -7,6 +7,77 @@ const MIN_NUMBER_ZOOM = 18;   // css px per cell before troop numbers appear
 const MAX_NUMBER_CELLS = 6000;
 const MAX_SCALE = 40;         // css px per cell at the closest zoom
 
+// Province outlines as smooth vector paths, built once from the cell borders.
+// Each province's boundary is chained into closed loops, then Chaikin-smoothed,
+// so the map stays sharp at any zoom instead of showing cell blocks.
+let GEO = null;
+function chaikin(pts, iterations) {
+  let p = pts;
+  for (let k = 0; k < iterations; k++) {
+    const q = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      q.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]);
+      q.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]);
+    }
+    p = q;
+  }
+  return p;
+}
+function geometry(g) {
+  if (GEO) return GEO;
+  const prov = g.prov, P = g.P, KW = W + 1;
+  const maps = Array.from({ length: P }, () => new Map());
+  const add = (p, a, b) => {
+    const m = maps[p];
+    let arr = m.get(a);
+    if (!arr) { arr = []; m.set(a, arr); }
+    arr.push(b);
+  };
+  for (let c = 0; c < N; c++) {
+    const p = prov[c];
+    if (!p) continue;
+    const x = c % W, y = (c - x) / W;
+    const tl = y * KW + x, tr = tl + 1, bl = tl + KW, br = bl + 1;
+    const at = (dx, dy) => {
+      const nx = x + dx, ny = y + dy;
+      return nx < 0 || ny < 0 || nx >= W || ny >= H ? 0 : prov[ny * W + nx];
+    };
+    if (at(0, -1) !== p) add(p, tl, tr);
+    if (at(1, 0) !== p) add(p, tr, br);
+    if (at(0, 1) !== p) add(p, br, bl);
+    if (at(-1, 0) !== p) add(p, bl, tl);
+  }
+  GEO = new Array(P);
+  for (let p = 1; p < P; p++) {
+    const m = maps[p];
+    if (!m.size) continue;
+    const path = new Path2D();
+    while (m.size) {
+      const start = m.keys().next().value;
+      let cur = start;
+      const pts = [];
+      let guard = 0;
+      do {
+        const arr = m.get(cur);
+        if (!arr || !arr.length) break;
+        const nxt = arr.pop();
+        if (!arr.length) m.delete(cur);
+        pts.push([cur % KW, Math.floor(cur / KW)]);
+        cur = nxt;
+      } while (cur !== start && ++guard < 100000);
+      if (pts.length >= 3) {
+        const sm = chaikin(pts, 2);
+        path.moveTo(sm[0][0], sm[0][1]);
+        for (let i = 1; i < sm.length; i++) path.lineTo(sm[i][0], sm[i][1]);
+        path.closePath();
+      }
+    }
+    GEO[p] = path;
+  }
+  return GEO;
+}
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -21,6 +92,7 @@ export class Renderer {
     this.cw = 0; this.ch = 0; this.dpr = 1;
     this.s = 1; this.ox = 0; this.oy = 0; this.minS = 1;
     this.passiveCache = new Map();
+    this.bufReady = false;
   }
 
   /* ---------- view ---------- */
@@ -112,6 +184,15 @@ export class Renderer {
     return [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade];
   }
 
+  provRGB(g, p, pal) {
+    const id = g.pOwner[p];
+    const f = g.factionOfProv(p);
+    const rgb = f && pal[f] ? pal[f] : id === 1 ? [60, 66, 55] : this.passiveColor(id);
+    const cap = g.capForProv(p);
+    const shade = cap ? 0.7 + 0.3 * Math.min(1, g.pTroops[p] / cap) : 0.85;
+    return [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade];
+  }
+
   /* ---------- draw ---------- */
 
   // opts: { sel, kcell }. sel is a cell; its whole province is highlighted.
@@ -120,32 +201,24 @@ export class Renderer {
     const { sel = -1, kcell = -1 } = opts;
     const prov = g.prov;
     const selP = sel >= 0 ? prov[sel] : 0;
+    const geo = geometry(g);
 
-    // Provinces the selected one can attack this turn.
     const targetP = new Uint8Array(g.P);
-    if (selP) {
-      for (let p = 1; p < g.P; p++) if (g.canProvAttack(selP, p)) targetP[p] = 1;
-    }
+    if (selP) for (let p = 1; p < g.P; p++) if (g.canProvAttack(selP, p)) targetP[p] = 1;
 
-    // 1. Province colours, with borders, into the offscreen buffer.
-    const data = this.img.data;
-    for (let c = 0; c < N; c++) {
-      const p = prov[c];
-      let [r, gr, b] = this.cellRGB(g, c, pal);
-      if (p && selP === p) { r = 255; gr = 240; b = 200; }
-      else if (p && targetP[p]) { r = Math.min(255, r + 90); gr *= 0.55; b *= 0.55; }
-      else if (g.capSet.has(c)) { r = Math.min(255, r + 25); gr = Math.min(255, gr + 25); b = Math.min(255, b + 25); }
-      if (p) {
-        const col = c % W, row = (c - col) / W;
-        const edge = (col < W - 1 && prov[c + 1] !== p) || (row < H - 1 && prov[c + W] !== p);
-        if (edge) { r *= 0.45; gr *= 0.45; b *= 0.45; }
+    // 1. Sea and unnamed land: cell colours into the offscreen buffer, drawn once (they never change).
+    // The province fills cover land, so only sea and unnamed land show through.
+    if (!this.bufReady) {
+      const data = this.img.data;
+      for (let c = 0; c < N; c++) {
+        const [r, gr, b] = this.cellRGB(g, c, pal);
+        const i = c * 4;
+        data[i] = r; data[i + 1] = gr; data[i + 2] = b; data[i + 3] = 255;
       }
-      const i = c * 4;
-      data[i] = r; data[i + 1] = gr; data[i + 2] = b; data[i + 3] = 255;
+      this.bctx.putImageData(this.img, 0, 0);
+      this.bufReady = true;
     }
-    this.bctx.putImageData(this.img, 0, 0);
 
-    // 2. Blit with zoom and pan, in device pixels.
     const ctx = this.ctx;
     const k = this.dpr * this.s;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -154,7 +227,30 @@ export class Renderer {
     ctx.setTransform(k, 0, 0, k, this.ox * this.dpr, this.oy * this.dpr);
     ctx.drawImage(this.buf, 0, 0);
 
-    // 3. Overlays in cell units.
+    // 2. Provinces as smooth vector fills in cell units, so they stay sharp at any zoom.
+    for (let p = 1; p < g.P; p++) {
+      const path = geo[p];
+      if (!path) continue;
+      let [r, gr, b] = this.provRGB(g, p, pal);
+      if (p === selP) { r = 255; gr = 240; b = 200; }
+      else if (targetP[p]) { r = Math.min(255, r + 90); gr *= 0.55; b *= 0.55; }
+      else if (g.capIsProv[p]) { r = Math.min(255, r + 25); gr = Math.min(255, gr + 25); b = Math.min(255, b + 25); }
+      ctx.fillStyle = `rgb(${r | 0},${gr | 0},${b | 0})`;
+      ctx.fill(path);
+    }
+
+    // 3. Borders and the selected province outline.
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 1.1 / this.s;
+    ctx.strokeStyle = "rgba(8,12,10,0.9)";
+    for (let p = 1; p < g.P; p++) if (geo[p]) ctx.stroke(geo[p]);
+    if (selP && geo[selP]) {
+      ctx.lineWidth = 2.4 / this.s;
+      ctx.strokeStyle = "#f7f3e3";
+      ctx.stroke(geo[selP]);
+    }
+
+    // 4. Capitals and the keyboard cursor.
     ctx.lineWidth = 2 / this.s;
     ctx.strokeStyle = "#c9a24a";
     for (const cap of Object.values(g.capCell)) {
@@ -168,7 +264,7 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
-    // 4. Troop numbers: one per province, at its label cell, when zoomed in enough.
+    // 5. Troop numbers, when zoomed in enough.
     if (this.showNumbers && this.s >= MIN_NUMBER_ZOOM) this.drawNumbers(g);
   }
 
