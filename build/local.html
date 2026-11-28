@@ -1,0 +1,370 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Dummies of Iron 4</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* Dummies of Iron 4: war-room palette. Olive, gunmetal, brass. Sharp corners. */
+:root {
+  --bg: #1d211b; --panel: #262b23; --panel-2: #2e342a; --line: #41493b;
+  --ink: #e6e1cc; --ink-dim: #a39d83; --olive: #6b7144; --brass: #c9a24a;
+  --alert: #c4553d; --ok: #7fa35a;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --f-serif: "Libre Baskerville", Georgia, serif;
+  --paper-ink: #2b1d0f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; border-radius: 0; }
+html { background: var(--bg); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 32px;
+  overflow-x: hidden;
+}
+/* Very subtle grain and grid, per the approved brief (0.03 to 0.05 opacity). */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .04;
+  background-image:
+    repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #fff 0 1px, transparent 1px 4px);
+}
+.wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; display: grid; gap: 12px; }
+body.large-text { font-size: 17px; }
+body.large-text .sub, body.large-text .hover, body.large-text .note { font-size: 15px; }
+
+button, input, textarea { font: inherit; color: inherit; }
+button {
+  background: var(--panel-2); border: 1px solid var(--line); padding: 8px 12px; cursor: pointer;
+  font-family: var(--f-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; min-height: 38px;
+}
+button:hover:not(:disabled) { border-color: var(--brass); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--olive); border-color: var(--olive); color: #f3efdc; }
+button.danger { border-color: var(--alert); color: var(--alert); }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+button[aria-pressed="true"], button[aria-selected="true"] { border-color: var(--brass); color: var(--brass); }
+[hidden] { display: none !important; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.panel-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; border-bottom: 1px solid var(--line);
+  font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-dim);
+}
+.panel-h.mt { margin-top: 12px; }
+.panel-b { padding: 12px; }
+h1 { font-family: var(--f-display); font-size: 30px; margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+h3 { font-family: var(--f-display); font-size: 18px; margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
+.sub { color: var(--ink-dim); font-size: 13px; }
+.top {
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--brass); padding-bottom: 10px;
+}
+.clock { font-family: var(--f-mono); font-size: 20px; color: var(--brass); font-variant-numeric: tabular-nums; text-align: right; }
+.clock small { display: block; color: var(--ink-dim); font-size: 11px; letter-spacing: .06em; }
+.toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 12px; }
+.toolbar-right { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.status { font-family: var(--f-mono); font-size: 12px; color: var(--ink-dim); text-transform: uppercase; padding: 0 6px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Map */
+.mapcard { margin-top: 0; }
+.mapwrap { position: relative; background: #0d1010; border-bottom: 1px solid var(--line); }
+#map {
+  display: block; width: 100%; aspect-ratio: 2 / 1; height: auto; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#map:active { cursor: grabbing; }
+.zoombar { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; }
+.zoombar button { min-height: 34px; min-width: 38px; padding: 4px 8px; background: rgba(38,43,35,.92); }
+.hover { font-family: var(--f-mono); font-size: 12px; padding: 8px 12px; min-height: 2.8em; color: var(--ink-dim); }
+.hover b { color: var(--ink); font-weight: 500; }
+.legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--ink-dim); padding: 0 12px 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border: 1px solid #0006; }
+
+/* Objective and stage panels */
+.objective { font-family: var(--f-display); font-size: 24px; font-weight: 700; text-transform: uppercase; line-height: 1.1; margin: 2px 0 6px; }
+.timer { font-family: var(--f-mono); font-size: 13px; color: var(--ink-dim); }
+.timer b { color: var(--ink); font-weight: 500; }
+.progress { font-family: var(--f-mono); font-size: 13px; margin-top: 8px; color: var(--ink); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.note { font-size: 13px; color: var(--ink-dim); margin: 10px 0 0; border-left: 3px solid var(--line); padding-left: 10px; }
+.tag { font-family: var(--f-mono); font-size: 11px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink-dim); text-transform: uppercase; }
+.tag.brass { color: var(--brass); border-color: var(--brass); }
+.tag.alert { color: var(--alert); border-color: var(--alert); }
+.stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.stages li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); background: var(--bg); }
+.stages li .n { font-family: var(--f-mono); color: var(--ink-dim); }
+.stages li.done .n { color: var(--ok); }
+.stages li.now { border-color: var(--brass); }
+.stages li.now .n { color: var(--brass); }
+.log { font-family: var(--f-mono); font-size: 12px; color: var(--ink-dim); display: grid; gap: 3px; max-height: 170px; overflow: auto; margin-top: 8px; }
+.log div:first-child { color: var(--ink); }
+.banner { border: 1px solid var(--alert); color: var(--alert); padding: 8px 12px; font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 10px 0 0; }
+
+/* Parchment letters */
+.parchment {
+  color: var(--paper-ink);
+  background:
+    radial-gradient(ellipse at center, rgba(255,246,220,0) 52%, rgba(105,66,24,.42) 100%),
+    radial-gradient(circle at 18% 28%, rgba(176,122,58,.20), transparent 42%),
+    radial-gradient(circle at 82% 72%, rgba(150,100,44,.18), transparent 46%),
+    radial-gradient(circle at 60% 15%, rgba(255,250,235,.45), transparent 35%),
+    linear-gradient(172deg, #f3e6c6 0%, #e9d4a8 58%, #dcc089 100%);
+  box-shadow: inset 0 0 40px rgba(90,55,20,.35);
+  position: relative;
+}
+.parchment::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+  background-image: radial-gradient(rgba(90,55,20,.5) 0.6px, transparent 0.9px); background-size: 7px 7px;
+}
+.letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.letter-card {
+  text-align: left; display: block; width: 100%; min-height: 150px; padding: 14px; border: 1px solid #8a6a3a;
+  text-transform: none; font-family: var(--f-serif); font-weight: 400; letter-spacing: 0;
+}
+.letter-card:hover { border-color: var(--brass); }
+.letter-card h3 { margin: 0 0 6px; font-family: var(--f-serif); font-size: 17px; font-weight: 700; color: #4a2f12; text-transform: none; letter-spacing: 0; }
+.letter-card p {
+  margin: 0; font-size: 13px; color: #4a3520; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+}
+.locked-card {
+  min-height: 150px; display: grid; place-items: center; border: 1px dashed var(--line); background: var(--bg);
+  color: var(--ink-dim); font-family: var(--f-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  padding: 14px; text-align: center;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed; inset: 0; background: rgba(8,10,8,.82); display: grid; place-items: center;
+  padding: 16px; z-index: 50; overflow: auto;
+}
+.modal { background: var(--panel); border: 1px solid var(--brass); width: min(680px, 100%); max-height: 92vh; overflow: auto; }
+.modal .panel-h button { min-height: 30px; padding: 4px 10px; }
+.help ul { padding-left: 18px; margin: 6px 0; }
+.help li { margin: 4px 0; }
+.check { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.check input { width: 18px; height: 18px; accent-color: var(--brass); }
+.save-text {
+  width: 100%; min-height: 160px; background: var(--bg); border: 1px solid var(--line); padding: 8px;
+  font-family: var(--f-mono); font-size: 12px; color: var(--ink); resize: vertical;
+}
+.sheet-wrap { position: relative; width: min(640px, 100%); }
+.letter-sheet { width: 100%; max-height: 88vh; overflow: auto; padding: 36px 40px; }
+.letter-sheet h2 { font-family: var(--f-serif); font-size: 24px; margin: 0 0 14px; color: #4a2f12; border-bottom: 1px solid #8a6a3a; padding-bottom: 10px; }
+.letter-sheet .body { font-family: var(--f-serif); font-size: 17px; line-height: 1.7; white-space: pre-wrap; }
+.sheet-close { position: absolute; top: -40px; right: 0; }
+
+/* Visual novel: full screen, Ace Attorney layout */
+.vn { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; color: #f4f1e4; cursor: pointer; user-select: none; }
+.vn-scene { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #4a5a4a 0%, #252d25 55%, #0e120e 100%); }
+.vn-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slot { position: absolute; left: 12px; top: 12px; font-family: var(--f-mono); font-size: 11px; color: rgba(255,255,255,.4); }
+.vn-sprite { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%); height: 58%; aspect-ratio: 3 / 5; max-width: 80%; }
+.vn-sprite img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.vn-sprite .slot { inset: 0; display: grid; place-items: center; border: 1px dashed rgba(255,255,255,.35); text-align: center; padding: 8px; }
+.vn-title {
+  position: absolute; top: 12px; left: 12px; font-family: var(--f-display); font-size: 14px; letter-spacing: .08em;
+  text-transform: uppercase; color: rgba(255,255,255,.85); background: rgba(0,0,0,.45); padding: 4px 8px;
+}
+.vn-progress {
+  position: absolute; top: 12px; right: 12px; font-family: var(--f-mono); font-size: 12px; color: rgba(255,255,255,.8);
+  background: rgba(0,0,0,.45); padding: 4px 8px; display: flex; gap: 10px; align-items: center;
+}
+.vn-skip { min-height: 26px; padding: 2px 8px; background: transparent; border-color: rgba(255,255,255,.4); color: #f4f1e4; font-size: 12px; }
+.vn-tag {
+  position: absolute; left: 4%; bottom: calc(30% + 2px); transform: translateY(-100%); background: var(--olive); color: #f3efdc;
+  padding: 6px 22px 6px 14px; font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  font-size: 18px; clip-path: polygon(0 0, 100% 0, 92% 100%, 0 100%); border: 1px solid var(--brass);
+}
+.vn-box { position: absolute; left: 0; right: 0; bottom: 0; min-height: 28%; padding: 26px 8% 24px; background: rgba(12,14,11,.85); border-top: 1px solid var(--brass); }
+.vn-line { margin: 0; font-family: var(--f-serif); font-size: clamp(17px, 2.4vw, 22px); line-height: 1.55; color: #f7f3e3; text-shadow: 0 1px 2px #000; max-width: 80ch; }
+.vn-cue { position: absolute; right: 6%; bottom: 14px; color: var(--brass); font-size: 14px; animation: blink 1.1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+.reduce-motion .vn-cue { animation: none; }
+
+@media (max-width: 520px) {
+  h1 { font-size: 26px; }
+  .letter-sheet { padding: 24px 20px; }
+  .sheet-close { position: static; margin-bottom: 8px; }
+  .toolbar-right { margin-left: 0; }
+  .vn-box { padding: 20px 6% 20px; }
+}
+.vn-scene .slot { top: 52px; }
+
+</style>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Dummies of Iron 4</h1>
+      <div class="sub">Playable test. Placeholder text and art. You play as China, 1938.</div>
+    </div>
+    <div class="clock">
+      <span id="date">1938-01-01</span>
+      <small id="days-left"></small>
+    </div>
+  </header>
+
+  <nav class="toolbar panel" aria-label="Game controls">
+    <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1x</button>
+    <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2x</button>
+    <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4x</button>
+    <button type="button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
+    <button type="button" data-act="clear" title="Clear selection (Esc)">Clear selection</button>
+    <span class="status" id="status" aria-live="polite">Running</span>
+    <span class="toolbar-right">
+      <button type="button" data-act="open" data-v="save">Save</button>
+      <button type="button" data-act="open" data-v="settings">Settings</button>
+      <button type="button" data-act="open" data-v="help">Help</button>
+    </span>
+  </nav>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-act="tab" data-v="mission" aria-selected="true">Campaign</button>
+    <button type="button" role="tab" data-act="tab" data-v="gallery" aria-selected="false" id="tab-gallery" hidden>Letters <span id="letter-count"></span></button>
+  </div>
+
+  <main>
+    <section id="mission">
+      <section class="panel mapcard">
+        <div class="mapwrap">
+          <canvas id="map" tabindex="0" role="img" aria-label="Map of 1938 territories. Click a province you hold, then an enemy next to it. Arrow keys move the cursor when the map has focus."></canvas>
+          <div class="zoombar" role="group" aria-label="Map zoom">
+            <button type="button" data-act="zoom-in" title="Zoom in (+)">+</button>
+            <button type="button" data-act="zoom-out" title="Zoom out (-)">&minus;</button>
+            <button type="button" data-act="fit" title="Fit the whole map (0)">Fit</button>
+          </div>
+        </div>
+        <div class="hover" id="hover" aria-live="polite"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <div class="grid2">
+        <section class="panel" id="objective-panel"></section>
+        <aside class="panel" id="side-panel"></aside>
+      </div>
+    </section>
+
+    <section id="gallery" hidden>
+      <section class="panel" id="letters"></section>
+    </section>
+  </main>
+</div>
+
+<!-- Visual novel: opens automatically at stage start and on events. Click, Space or Enter advances. Esc skips. -->
+<div class="vn" id="vn" hidden role="dialog" aria-modal="true" aria-label="Story">
+  <div class="vn-scene" id="vn-scene"></div>
+  <div class="vn-sprite" id="vn-sprite"></div>
+  <div class="vn-title" id="vn-title"></div>
+  <div class="vn-progress"><span id="vn-progress"></span>
+    <button type="button" class="vn-skip" data-act="vn-skip">Skip</button></div>
+  <div class="vn-tag" id="vn-tag"></div>
+  <div class="vn-box"><p class="vn-line" id="vn-line"></p><span class="vn-cue" aria-hidden="true">▼</span></div>
+</div>
+
+<!-- Letter reader -->
+<div class="overlay" id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="letter-title" data-backdrop>
+  <div class="sheet-wrap">
+    <button type="button" class="sheet-close" data-act="close">Close</button>
+    <article class="parchment letter-sheet">
+      <h2 id="letter-title"></h2>
+      <div class="body" id="letter-body"></div>
+    </article>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="settings-title">Settings</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b">
+      <label class="check"><input type="checkbox" data-setting="colourBlind" data-autofocus> Colour-blind palette (Okabe-Ito)</label>
+      <label class="check"><input type="checkbox" data-setting="reduceMotion"> Reduce motion (no blinking cue)</label>
+      <label class="check"><input type="checkbox" data-setting="largeText"> Larger text</label>
+      <label class="check"><input type="checkbox" data-setting="numbers"> Show troop numbers when zoomed in</label>
+      <p class="note">Settings are saved in this browser.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Help -->
+<div class="overlay" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="help-title">Help</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b help">
+      <h3>The campaign</h3>
+      <p>You play China from 1938. Each stage has an objective. Finishing one unlocks its letter. Losing a stage, or running past the 1970 deadline, ends the game and you start again.</p>
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Click</b> a province you hold to select it. Click an enemy next to it to attack. Click an enemy capital once invasions are open.</li>
+        <li><b>Click</b> another province you hold next to the selection to move troops there.</li>
+        <li><b>Drag</b> to pan. <b>Scroll</b> or pinch to zoom. <b>+ / − / Fit</b> buttons also zoom.</li>
+        <li><b>Keys:</b> P or Space pause · 1, 2, 4 speed · + − zoom · 0 fit · Esc clear selection · H help.</li>
+        <li>With the map focused (Tab), arrow keys move a cursor, Enter attacks or moves.</li>
+      </ul>
+      <h3>Saves</h3>
+      <p>Progress saves in this browser. Use <b>Save</b> to copy your progress as text and load it on another device.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Save export and import -->
+<div class="overlay" id="save" hidden role="dialog" aria-modal="true" aria-labelledby="save-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="save-title">Save</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b">
+      <p class="note" style="margin-top:0">Export copies your progress into the box. Paste a save here and press Load to restore it.</p>
+      <textarea id="save-text" class="save-text" spellcheck="false" aria-label="Save text"></textarea>
+      <div class="row">
+        <button type="button" data-act="export">Export</button>
+        <button type="button" data-act="copy">Copy</button>
+        <button type="button" data-act="select">Select all</button>
+        <button type="button" class="primary" data-act="import">Load</button>
+      </div>
+      <p class="sub" id="save-msg" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<!-- End screen -->
+<div class="overlay" id="end" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+  <div class="modal">
+    <div class="panel-h"><span id="end-title">Game over</span></div>
+    <div class="panel-b">
+      <p id="end-text" style="margin-top:0"></p>
+      <div class="row">
+        <button type="button" data-act="dismiss-end">View campaign</button>
+        <button type="button" class="primary" data-act="restart">Restart campaign</button>
+        <button type="button" class="danger" id="end-reset" data-act="reset">Reset save and letters</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{var __defProp=Object.defineProperty;var __export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:true})};var rules_exports={};__export(rules_exports,{ALLY_TIME_LIMIT:()=>ALLY_TIME_LIMIT,ATTACK_FRACTION:()=>ATTACK_FRACTION,BOT_INTERVAL:()=>BOT_INTERVAL,BOT_MIN_TROOPS:()=>BOT_MIN_TROOPS,CAPITALS:()=>CAPITALS,CAPITAL_BONUS:()=>CAPITAL_BONUS,DEADLINE_DAYS:()=>DEADLINE_DAYS,DECLINE_SECONDS:()=>DECLINE_SECONDS,DEF_CAP:()=>DEF_CAP,FACTION:()=>FACTION,FACTION_COLOR:()=>FACTION_COLOR,INVASION_STAGE:()=>INVASION_STAGE,PACE_SECONDS:()=>PACE_SECONDS,PLAYER_MIN_TROOPS:()=>PLAYER_MIN_TROOPS,POST_WAR_EASTERN:()=>POST_WAR_EASTERN,REGEN_PER_SECOND:()=>REGEN_PER_SECOND,SAVE_KEY:()=>SAVE_KEY,SETTINGS_KEY:()=>SETTINGS_KEY,SPEEDS:()=>SPEEDS,START_DATE:()=>START_DATE,fmtClock:()=>fmtClock,fmtDate:()=>fmtDate});var START_DATE=Date.UTC(1938,0,1);var DEADLINE_DAYS=Math.round((Date.UTC(1970,11,31)-START_DATE)/864e5);var SPEEDS=[1,2,4];var PACE_SECONDS=300;var DECLINE_SECONDS=60;var ALLY_TIME_LIMIT=1200;var DEF_CAP={china:14,warlord:5,axis:8,allied:13,usa:9,soviet:9};var CAPITAL_BONUS=2;var REGEN_PER_SECOND=.5;var ATTACK_FRACTION=.9;var INVASION_STAGE=3;var PLAYER_MIN_TROOPS=2;var BOT_MIN_TROOPS=6;var BOT_INTERVAL={warlord:1.6,axis:3,allied:1.6,usa:4,soviet:5};var CAPITALS={"Empire of Japan":[139.7,35.7],"Italy":[12.5,41.9],"Germany":[13.4,52.5],"United States":[-77,38.9],"USSR":[37.6,55.8]};var FACTION={"Chinese warlords":"china","Xinjiang":"warlord","Tibet":"warlord","Empire of Japan":"axis","Italy":"axis","Germany":"axis","United Kingdom":"allied","France":"allied","Belgium":"allied","Netherlands":"allied","Denmark":"allied","USSR":"soviet","United States":"usa"};var POST_WAR_EASTERN=["Poland","Czechoslovakia","Hungary","Romania","Bulgaria","Yugoslavia","Albania","Estonia","Latvia","Lithuania"];var FACTION_COLOR={standard:{china:[201,162,74],warlord:[143,63,44],axis:[79,93,107],allied:[111,122,62],soviet:[138,47,47],usa:[62,95,134]},colorblind:{china:[230,159,0],warlord:[213,94,0],axis:[86,180,233],allied:[0,158,115],soviet:[204,121,167],usa:[0,114,178]}};var SAVE_KEY="dummies-of-iron-4-save-v3";var SETTINGS_KEY="dummies-of-iron-4-settings-v1";function fmtClock(seconds){const s=Math.max(0,Math.floor(seconds));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}function fmtDate(days){return new Date(START_DATE+Math.floor(days)*864e5).toISOString().slice(0,10)}var MAP={"w":180,"h":90,"names":["__sea__","__land__","Luxembourg","Switzerland","Spain","United Kingdom","Bhutan","Qatar","Trucial Oman","Cuba","Laos","Haiti","Dominican Republic","Philippines","Puerto Rico","Jamaica","Nicaragua","Cambodia","Costa Rica","Sierra Leone","Ceylon","Panama","Guyana","Liberia","Belgian Congo","Tanzania, United Republic of","Rwanda (Belgium)","Burundi","Angola (Portugal)","Northern Rhodesia","Malawi","Bolivia","Mozambique (Portugal)","Madagascar (France)","Southern Rhodesia","Chile","Botswana","Paraguay","Swaziland","Lesotho","New Zealand","Argentina","Estonia","Latvia","Lithuania","Ireland","Mongolia","Belgium","France","Albania","Portugal","Turkey","Iran","Afghanistan","Syria (France)","Tunisia","Algeria (France)","Morocco (France)","Mexico","Kuwait","Siam","Belize","Guatemala","Honduras","El Salvador","Colombia","Gold Coast","Togo","Malaysia","Suriname","French Guiana","Equatorial Guinea","Peru","Brazil","Uruguay","Netherlands","Nigeria","French Cameroons","Jordan","Libya","Israel","Egypt","Nepal","Sudan","Eritrea (Italy)","Ethiopia (Italy)","Gambia, The","French Somaliland","Guinea-Bissau","Venezuela","Trinidad","Brunei","Kenya","Uganda","Dutch East Indies","Norway","Bulgaria","Romania","French Indo-China","Cochin China","Yemen (UK)","Saudi Arabia","Italian Somaliland","British Somaliland","French West Africa","French Equatorial Africa","Spanish Sahara","Rio De Oro","Walbis Bay","Tibet","Chinese warlords","Antigua and Barbuda","Xinjiang","Barbados","Dominica","Grenada","Martinique","Montserrat","Anguilla","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","United States Virgin Islands","Guadeloupe","Netherlands Antilles","Saint Martin","Saint Barthelemy","Czechoslovakia","Hungary","Germany","Turks and Caicos Islands","Bahamas","Poland","Sweden","Dominion of Newfoundland","Canada","United States","Congo (France)","Australia","Finland","Denmark","India","Yugoslavia","Italy","Ecuador","Oman (British Raj)","British Raj","USSR","Muscat and Oman","Mandatory Palestine (GB)","Yemen","Mesopotamia (GB)","Emirate of Bin Shal'an","Hejaz","Hail","Greece","Armenia","Union of South Africa","New Hebrides","New Caledonia","Guam","Empire of Japan","Gilbert and Ellice Islands","Saipan","American Samoa","Fiji","Niue","Tonga","Wallis and Futuna Islands","Samoa","Rapa Nui","Hong Kong","Andorra"],"runs":[0,585,135,15,140,19,0,142,135,15,140,28,0,14,95,6,0,109,135,2,0,2,135,16,140,29,0,13,95,9,0,104,135,10,0,1,135,13,0,2,140,28,0,14,95,4,0,20,147,5,0,12,147,10,0,60,135,24,0,5,140,1,0,3,140,21,0,36,147,7,0,9,147,14,0,60,135,26,0,9,140,18,0,37,147,2,0,5,147,4,0,1,147,26,0,4,147,6,0,23,136,11,0,5,135,33,0,5,140,18,0,20,95,6,0,17,147,47,0,5,147,1,0,10,136,14,135,37,0,5,140,17,0,18,95,2,133,1,139,6,147,4,0,1,147,3,0,1,147,65,0,6,136,14,135,30,0,1,135,9,0,3,140,12,0,3,140,5,0,13,95,1,133,4,139,3,147,76,0,5,136,15,135,39,0,4,140,10,0,4,140,7,0,11,95,1,133,5,139,3,147,76,0,3,136,3,0,1,136,13,135,38,0,6,140,6,0,8,140,5,0,3,1,1,0,5,95,3,133,5,139,5,147,75,0,6,136,15,135,23,0,6,135,8,0,7,140,4,0,17,1,1,0,2,1,1,0,2,95,4,133,3,1,2,139,3,147,74,0,9,136,9,0,3,136,5,135,20,0,6,135,8,134,1,0,8,140,2,0,17,1,1,5,1,1,2,0,2,95,3,133,5,1,2,139,1,147,65,0,1,147,7,0,13,136,5,0,7,136,4,135,22,0,4,135,8,134,1,0,26,1,2,5,2,0,3,95,1,140,2,133,4,1,2,44,1,147,58,0,6,147,5,0,14,136,5,0,12,136,2,135,24,0,1,135,9,134,3,0,22,45,2,1,2,5,2,0,4,140,2,1,1,140,1,129,1,132,4,147,57,0,7,147,5,0,13,136,2,0,16,135,34,134,1,135,1,134,4,0,21,45,3,1,1,5,3,0,1,75,1,129,5,132,5,147,46,161,5,147,8,0,5,147,3,0,35,135,37,134,1,0,21,45,3,5,3,48,1,75,1,129,6,132,5,147,46,161,5,147,7,161,1,0,5,161,2,0,37,135,1,136,19,135,12,0,2,134,4,0,23,48,6,129,6,132,4,147,32,46,2,147,2,46,4,147,4,161,11,147,2,161,3,0,3,161,2,0,39,136,22,135,6,136,2,135,4,134,3,0,23,48,6,143,5,142,3,128,1,132,1,97,1,147,29,112,3,46,11,161,11,147,2,161,2,0,2,161,3,0,40,136,22,135,2,136,6,135,4,0,28,48,4,143,5,142,4,97,4,147,26,112,6,46,7,110,4,161,8,147,2,0,1,161,6,0,41,136,29,135,2,0,27,50,1,4,3,48,1,172,1,48,2,143,1,48,1,143,3,142,4,97,3,0,2,51,1,0,1,147,22,112,8,110,3,46,1,110,7,161,6,147,2,0,1,161,5,0,43,136,29,0,29,50,2,4,6,0,1,143,1,0,1,143,4,155,4,51,5,156,3,147,19,112,8,110,10,161,6,0,4,161,3,0,45,136,26,0,32,50,2,4,6,0,1,143,1,0,1,143,4,155,5,51,3,54,1,156,4,147,2,0,1,147,12,112,9,110,12,161,6,0,4,161,2,0,47,136,25,0,32,50,2,4,3,56,5,55,1,143,3,0,1,155,3,143,2,51,2,54,3,156,3,52,3,147,12,112,8,110,16,161,4,0,2,161,3,0,48,136,24,0,33,57,4,56,5,55,1,0,5,155,2,143,1,0,2,51,1,54,3,151,4,52,6,147,2,53,3,146,5,112,4,110,17,0,1,161,9,0,49,136,22,0,33,57,5,56,5,79,3,0,2,79,2,0,5,151,2,1,1,151,4,52,6,53,4,146,6,109,5,110,16,0,2,161,5,0,53,58,2,136,17,0,35,57,5,56,4,79,8,81,5,151,1,1,4,151,3,52,5,53,3,146,8,109,6,110,1,109,1,110,12,0,3,161,2,0,56,58,5,136,9,0,1,136,3,0,31,4,2,57,5,56,6,79,8,81,5,153,2,1,4,152,2,52,5,146,11,109,5,146,4,110,11,0,3,161,2,0,56,58,7,136,3,0,6,136,2,131,2,0,30,106,4,104,1,56,7,79,8,81,5,153,2,154,3,152,4,52,2,148,1,52,1,146,20,110,11,0,2,161,2,0,6,161,1,0,51,58,7,136,2,0,7,136,1,131,3,0,29,107,3,106,1,104,3,56,5,79,8,81,6,153,1,154,3,152,4,8,1,148,2,52,1,146,20,110,10,161,3,0,7,161,1,0,53,58,8,0,5,9,4,131,3,0,27,107,4,104,5,56,4,104,3,105,3,79,2,81,7,153,2,152,7,148,2,0,3,146,17,110,6,171,2,110,1,0,1,161,1,0,39,136,3,0,24,58,5,0,3,58,2,9,1,0,1,9,4,131,1,130,1,0,26,107,3,104,8,56,1,104,4,105,4,79,1,83,7,153,2,152,8,148,1,0,4,146,17,98,2,110,4,0,3,161,1,0,40,136,2,0,24,58,8,61,1,58,1,0,3,15,2,11,2,12,2,14,1,122,1,126,1,0,22,104,16,105,5,83,7,84,1,153,2,152,5,148,2,0,7,146,8,0,2,146,4,60,1,98,3,110,2,0,4,13,2,0,10,163,1,0,10,1,1,0,45,58,5,62,2,0,5,15,1,0,2,12,1,0,1,14,1,122,1,124,1,123,1,0,21,104,16,105,5,83,6,84,2,0,1,153,1,152,2,150,3,148,2,0,7,146,6,0,5,146,3,60,3,98,2,0,4,13,3,0,10,163,1,0,58,58,2,62,2,64,1,63,3,0,10,123,1,0,21,104,15,105,6,83,6,85,3,153,2,150,4,0,9,146,5,0,6,146,3,60,3,98,2,0,4,13,3,0,10,163,1,0,61,62,1,64,2,63,1,16,1,0,4,65,1,89,1,124,1,0,3,121,1,113,1,0,20,104,15,105,6,83,5,85,4,153,1,150,2,0,13,146,4,0,8,146,1,60,2,17,1,99,1,98,1,0,5,13,3,0,9,160,1,0,63,16,1,18,2,0,3,65,1,89,5,90,1,115,1,0,21,88,1,104,10,76,4,77,1,105,5,83,5,85,3,87,1,103,4,102,1,0,11,146,3,0,9,146,1,0,1,17,1,99,3,0,4,13,4,0,74,18,1,21,3,65,2,89,8,0,22,104,6,66,1,104,2,76,4,105,7,83,3,85,5,103,4,102,1,0,12,146,2,20,1,0,8,60,2,0,1,99,2,0,4,13,2,0,1,13,3,0,5,1,1,0,69,21,2,65,2,89,7,22,1,69,1,0,21,19,1,23,1,104,4,66,1,104,2,76,2,77,3,105,7,83,2,85,7,103,1,102,1,0,14,20,2,0,8,60,1,68,2,0,6,68,1,0,1,13,4,0,3,1,1,0,7,1,1,0,3,1,1,0,61,65,5,89,4,73,1,69,1,70,2,73,1,0,20,23,1,104,3,66,2,0,1,76,2,77,3,105,7,83,2,93,1,92,2,85,1,102,5,0,15,20,1,0,6,94,3,68,2,0,4,68,1,94,2,68,1,0,2,13,1,0,18,1,1,0,58,65,6,89,3,73,6,0,29,77,1,105,1,137,4,24,1,105,1,24,3,93,3,92,2,102,4,0,24,94,3,68,1,0,3,68,2,94,2,0,27,162,1,0,52,144,4,65,2,73,1,89,3,73,7,0,28,105,2,137,3,24,5,93,4,92,2,102,3,0,26,94,3,68,1,0,1,94,11,0,21,162,1,0,52,144,4,72,1,65,1,73,13,0,26,105,2,137,3,24,5,93,3,92,3,102,2,0,27,94,4,0,1,94,8,0,1,94,7,0,17,162,2,0,50,144,5,72,1,73,16,0,23,105,1,137,4,24,5,27,2,25,2,92,3,0,29,94,4,0,1,94,7,0,1,94,7,138,3,0,4,1,1,0,10,162,1,0,50,144,5,73,19,0,22,137,3,28,1,24,5,27,2,25,3,92,1,0,31,94,2,0,4,94,1,0,1,94,3,0,4,94,4,138,7,1,1,0,61,72,1,144,1,72,2,73,20,0,23,28,5,24,3,25,6,0,32,94,6,0,10,94,2,138,6,0,1,1,3,0,60,72,3,73,20,0,23,28,5,24,3,29,2,30,2,25,2,0,35,94,9,0,4,94,2,138,5,0,3,1,3,0,60,72,2,73,19,0,24,28,5,29,5,30,1,32,4,0,38,94,4,0,3,138,1,0,3,138,2,0,1,138,3,0,1,1,1,0,1,1,3,158,2,0,7,168,1,0,1,169,2,0,46,72,5,31,1,73,15,0,24,28,4,29,6,30,1,32,4,0,2,33,2,0,38,138,6,0,1,138,2,0,11,158,1,0,6,168,1,0,1,167,1,0,1,169,1,164,1,0,45,72,5,31,3,73,12,0,24,28,5,29,4,34,2,32,5,0,1,33,4,0,36,138,7,0,1,138,3,0,10,158,2,0,5,165,1,0,51,72,4,31,3,73,12,0,24,157,8,34,4,32,4,33,4,0,36,138,13,0,9,158,2,0,3,165,3,0,1,167,2,0,1,166,1,0,48,72,2,31,3,37,1,73,11,0,24,157,8,36,1,34,3,32,2,0,3,33,3,0,35,138,14,0,5,1,1,0,1,159,1,0,2,158,1,0,3,165,3,0,1,167,1,0,51,35,2,41,1,31,1,37,3,73,9,0,26,157,5,36,4,34,2,32,1,0,3,33,4,0,32,138,18,0,6,159,4,0,59,35,2,41,4,37,1,73,9,0,27,157,4,36,2,157,3,32,2,0,3,33,4,0,31,138,20,0,7,159,1,0,60,35,1,41,7,73,5,0,30,157,10,32,1,0,3,33,3,0,32,138,21,0,48,170,1,0,18,35,1,41,7,73,4,0,31,157,10,0,39,138,21,0,67,35,1,41,6,73,5,0,32,157,9,0,39,138,21,0,67,41,6,74,3,73,2,0,33,157,8,0,41,138,20,0,67,41,6,74,4,0,34,157,7,0,42,138,20,0,66,35,1,41,6,74,4,0,35,157,4,0,44,138,5,0,5,138,9,0,10,40,2,0,55,35,1,41,8,0,97,138,7,0,10,40,4,0,53,35,1,41,8,0,98,138,5,0,11,40,4,0,53,35,1,41,5,0,103,138,3,0,10,40,4,0,53,35,1,41,6,0,103,138,2,0,10,40,4,0,54,35,1,41,5,0,115,40,3,0,56,35,1,41,5,0,115,40,3,0,56,35,1,41,5,0,174,35,1,41,3,0,176,35,3,41,2,0,177,35,1,41,3,0,178,35,1,0,542,1,3,0,175,1,4,0,55,1,2,0,22,1,2,0,3,1,2,0,10,1,1,0,78,1,3,0,53,1,13,0,4,1,36,0,68,1,6,0,46,1,20,0,2,1,43,0,49,1,3,0,10,1,8,0,23,1,93,0,36,1,1,0,5,1,22,0,21,1,95,0,21,1,42,0,19,1,95,0,17,1,46,0,16,1,101,0,14,1,46,0,10,1,6,0,2,1,103,0,17,1,46,0,5,1,110,0,20,1,166,0,2,1,540]};var FIGURES={a:{name:"Figure A",sprite:"assets/sprites/figure-a.png"},b:{name:"Figure B",sprite:"assets/sprites/figure-b.png"}};var EVENTS={postwar:{title:"Event: post-WW2 borders",scene:"assets/scenes/postwar.png",lines:[{fig:"a",text:"[placeholder] The war is over. The borders are redrawn."}]},betrayal:{title:"Event: betrayal",scene:"assets/scenes/betrayal.png",lines:[{fig:"b",text:"[placeholder] The USSR has turned on you."},{fig:"a",text:"[placeholder] Hold the line. The capital is the objective."}]}};var STAGES=[{title:"Reunite China",objective:"Defeat the warlords",note:"Take every warlord province. The warlords attack you from the start.",scene:"assets/scenes/stage1.png",intro:[{fig:"a",text:"[placeholder] The warlords are moving on the capital."},{fig:"b",text:"[placeholder] Then we unite the country first."}],outro:[{fig:"a",text:"[placeholder] The warlords are beaten. China is one again."}],letter:{title:"Letter 1",body:"[placeholder letter text]\n\nReplace this with the real writing."}},{title:"Conquer Japan",objective:"Take Japan, Korea, Taiwan and Manchuria",note:"Capture Tokyo to take the Japanese state. Mongolia does not count.",scene:"assets/scenes/stage2.png",intro:[{fig:"a",text:"[placeholder] Japan will not stop on its own."}],outro:[{fig:"b",text:"[placeholder] Japan has fallen. Now the north."}],letter:{title:"Letter 2",body:"[placeholder letter text]"}},{title:"USSR alliance",objective:"Form an alliance with the USSR",note:"Accept to form the alliance. Declining blocks your attacks on the USSR for 60 seconds. The stage stays open.",decision:true,scene:"assets/scenes/stage3.png",intro:[{fig:"b",text:"[placeholder] Stand with us, or stand alone."}],outro:[{fig:"a",text:"[placeholder] An alliance, then. For now."}],letter:{title:"Letter 3",body:"[placeholder letter text]"}},{title:"Italy and the war",objective:"Conquer Italy",note:"Capture Rome. Post-WW2 borders apply from the start of this stage.",scene:"assets/scenes/stage4.png",intro:[{fig:"a",text:"[placeholder] Italy is next."}],outro:[{fig:"b",text:"[placeholder] Italy is finished."}],letter:{title:"Letter 4",body:"[placeholder letter text]"}},{title:"Help the Allies: Germany",objective:"The Allies take Germany",note:"The Allies must capture Berlin within 1,200 game days, which is 20 minutes at 1x. If they fail, the game ends.",scene:"assets/scenes/stage5.png",intro:[{fig:"b",text:"[placeholder] Germany is the last wall."}],outro:[{fig:"a",text:"[placeholder] Germany has fallen."}],letter:{title:"Letter 5",body:"[placeholder letter text]"}},{title:"Cold War: the USA",objective:"Conquer the USA",note:"Capture Washington. Taking the USA triggers the USSR betrayal.",scene:"assets/scenes/stage6.png",intro:[{fig:"a",text:"[placeholder] The Cold War starts now."}],outro:[{fig:"b",text:"[placeholder] The USA is ours."}],letter:{title:"Letter 6",body:"[placeholder letter text]"}},{title:"Betrayal: the USSR",objective:"Conquer the USSR",note:"Win condition. Capture Moscow.",scene:"assets/scenes/stage7.png",intro:[{fig:"a",text:"[placeholder] The final stage. Take the capital."}],outro:[{fig:"b",text:"[placeholder] The USSR has fallen."}],letter:{title:"Letter 7",body:"[placeholder letter text]"}}];var W=MAP.w;var H=MAP.h;var N=W*H;var NAMES=MAP.names;var SAVE_VERSION=3;var LAST=STAGES.length-1;function decodeGrid(runs){const out=new Uint16Array(N);let p=0;for(let k=0;k<runs.length;k+=2){out.fill(runs[k],p,p+runs[k+1]);p+=runs[k+1]}return out}function encodeGrid(arr){const runs=[];let i=0;while(i<arr.length){let j=i;while(j<arr.length&&arr[j]===arr[i])j++;runs.push(arr[i],j-i);i=j}return runs}function neighbours(c){const r=Math.floor(c/W),col=c%W,out=[];if(r>0)out.push(c-W);if(r<H-1)out.push(c+W);if(col>0)out.push(c-1);if(col<W-1)out.push(c+1);return out}function nearestOwned(owner,name,lon,lat){const id=NAMES.indexOf(name);if(id<0)return null;const cc=Math.floor((lon+180)/360*W);const rr=Math.floor((90-lat)/180*H);let best=null,bd=Infinity;for(let r=Math.max(0,rr-8);r<=Math.min(H-1,rr+8);r++)for(let c=Math.max(0,cc-8);c<=Math.min(W-1,cc+8);c++){const i=r*W+c;if(owner[i]!==id)continue;const d=(r-rr)*(r-rr)+(c-cc)*(c-cc);if(d<bd){bd=d;best=i}}return best}function freshState(letters=[]){return{stage:0,gameSeconds:0,stageStart:0,speed:1,paused:false,letters:letters.slice(),over:null,victory:false,betrayed:false,betrayalShown:false,postWar:false,postWarShown:false,introDone:false,outroQueued:false,allianceAccepted:false,declineUntil:0,defeatedBy:{},bots:{},regenAcc:0,log:[]}}var Game=class _Game{constructor(S,owner,troops,capCell){this.S=S;this.owner=owner;this.troops=troops;this.capCell=capCell;this.capSet=new Set(Object.values(capCell));this.queue=[];this.vn=null;this.checkAcc=0}static create(letters=[]){const owner=decodeGrid(MAP.runs);const troops=new Float32Array(N);for(let c=0;c<N;c++){const f=FACTION[NAMES[owner[c]]];if(f&&DEF_CAP[f])troops[c]=Math.floor(DEF_CAP[f]/2)}const capCell={};for(const name in CAPITALS){const[lon,lat]=CAPITALS[name];const cell=nearestOwned(owner,name,lon,lat);if(cell!==null){capCell[name]=cell}}const g=new _Game(freshState(letters),owner,troops,capCell);for(const name in capCell)g.troops[capCell[name]]=Math.floor(g.capFor(capCell[name])/2);g.log("Campaign started. You play as China, 1938.");g.startStage(0);return g}serialize(){return{v:SAVE_VERSION,S:{...this.S},ownerRuns:encodeGrid(this.owner),troops:Array.from(this.troops,v=>Math.round(v*10)/10),capCell:{...this.capCell}}}static fromSave(data){if(!data||typeof data!=="object"||data.v!==SAVE_VERSION){throw new Error("This save is from a different version of the game.")}if(!Array.isArray(data.ownerRuns)||!Array.isArray(data.troops)||data.troops.length!==N){throw new Error("This save does not match the map.")}const S={...freshState(),...data.S};if(!Number.isInteger(S.stage)||S.stage<0||S.stage>LAST+1)throw new Error("Bad stage in save.");if(!S.victory&&S.stage>LAST)S.stage=LAST;if(!SPEEDS.includes(S.speed))S.speed=1;const owner=decodeGrid(data.ownerRuns);const troops=Float32Array.from(data.troops);const capCell=data.capCell||{};const g=new _Game(S,owner,troops,capCell);g.restoreQueues();return g}restoreQueues(){const S=this.S;if(S.over||S.victory)return;if(S.outroQueued)S.outroQueued=false;if(S.postWar&&!S.postWarShown)this.queueEvent(EVENTS.postwar,"postWarShown");if(S.betrayed&&!S.betrayalShown)this.queueEvent(EVENTS.betrayal,"betrayalShown");if(!S.introDone)this.queueStageIntro(S.stage);this.openNext()}get running(){const S=this.S;return!S.paused&&!S.over&&!S.victory&&!this.vn&&this.queue.length===0}get ended(){return!!(this.S.over||this.S.victory)}log(msg){this.S.log.unshift(msg);if(this.S.log.length>40)this.S.log.length=40}factionOf(c){const o=this.owner[c];if(o===0)return null;return FACTION[NAMES[o]]||"passive"}nameOf(c){return NAMES[this.owner[c]]}isCapital(c){return this.capSet.has(c)}capFor(c){const f=this.factionOf(c);const base=f?DEF_CAP[f]||0:0;return base?base+(this.capSet.has(c)?CAPITAL_BONUS:0):0}countFaction(f){let n=0;for(let c=0;c<N;c++)if(this.factionOf(c)===f)n++;return n}countName(name){const id=NAMES.indexOf(name);if(id<0)return 0;let n=0;for(let c=0;c<N;c++)if(this.owner[c]===id)n++;return n}alliesTimeLeft(){return ALLY_TIME_LIMIT-(this.S.gameSeconds-this.S.stageStart)}isEnemy(a,b){if(!a||!b||a===b)return false;const S=this.S;const pair=(x,y)=>a===x&&b===y||a===y&&b===x;if(pair("china","warlord"))return true;if(pair("china","axis"))return true;if(pair("axis","allied")&&S.stage>=4)return true;if(pair("axis","usa")&&S.stage>=4)return true;if(pair("china","usa")&&S.stage>=5)return true;if(pair("china","soviet")&&S.betrayed)return true;return false}isCoastal(c){return neighbours(c).some(n=>this.owner[n]===0)}canPlayerAttack(src,tgt){if(this.factionOf(src)!=="china")return false;const ft=this.factionOf(tgt);if(!ft)return false;if(ft==="soviet"&&this.S.gameSeconds<this.S.declineUntil)return false;if(NAMES[this.owner[tgt]]==="Germany")return false;const reachable=neighbours(src).includes(tgt)||this.S.stage>=INVASION_STAGE&&this.isCoastal(src);return reachable&&this.isEnemy("china",ft)}attackPreview(src,tgt){const send=Math.floor(this.troops[src]*ATTACK_FRACTION);const defence=Math.floor(this.troops[tgt]);return{send,defence,win:send>defence}}objectiveMet(i){const S=this.S;switch(i){case 0:return this.countFaction("warlord")===0;case 1:return S.defeatedBy["Empire of Japan"]==="china";case 2:return S.allianceAccepted;case 3:return S.defeatedBy["Italy"]==="china";case 4:return["allied","usa"].includes(S.defeatedBy["Germany"]);case 5:return S.defeatedBy["United States"]==="china";case 6:return S.defeatedBy["USSR"]==="china"}return false}progressText(i){const S=this.S;switch(i){case 0:return`Warlord provinces left: ${this.countFaction("warlord")}`;case 1:return`Japanese provinces left: ${this.countName("Empire of Japan")}`;case 2:return S.allianceAccepted?"Alliance formed.":"Waiting for your answer.";case 3:return`Italian provinces left: ${this.countName("Italy")}`;case 4:return`Time left for the Allies: ${fmtTime(this.alliesTimeLeft())}`;case 5:return`US provinces left: ${this.countName("United States")}`;case 6:return`Soviet provinces left: ${this.countName("USSR")}`}return""}defeat(prevId,conquerorId){const name=NAMES[prevId];for(let c=0;c<N;c++)if(this.owner[c]===prevId)this.owner[c]=conquerorId;this.S.defeatedBy[name]=FACTION[NAMES[conquerorId]]||"passive";this.log(`${name} has surrendered to ${NAMES[conquerorId]}.`)}attack(src,tgt){const send=Math.floor(this.troops[src]*ATTACK_FRACTION);if(send<1)return false;this.troops[src]-=send;const defence=this.troops[tgt];if(send>defence){const prev=this.owner[tgt];this.owner[tgt]=this.owner[src];this.troops[tgt]=send-defence;if(this.capSet.has(tgt)&&prev>1)this.defeat(prev,this.owner[tgt])}else{this.troops[tgt]=defence-send}return true}clickCell(c,sel){if(this.vn||this.ended||c<0)return sel;if(sel>=0&&this.canPlayerAttack(sel,c)){this.attack(sel,c);return this.troops[sel]>=PLAYER_MIN_TROOPS?sel:-1}if(sel>=0&&sel!==c&&this.canMove(sel,c)){this.moveTroops(sel,c);return sel}if(this.factionOf(c)==="china"&&this.troops[c]>=PLAYER_MIN_TROOPS)return c;return-1}canMove(src,dst){return this.factionOf(src)==="china"&&this.owner[src]===this.owner[dst]&&neighbours(src).includes(dst)&&this.troops[src]>1&&this.capFor(dst)>this.troops[dst]}moveTroops(src,dst){const room=this.capFor(dst)-this.troops[dst];const moved=Math.min(this.troops[src]-1,room);if(moved<=0)return 0;this.troops[src]-=moved;this.troops[dst]+=moved;return moved}regen(){for(let c=0;c<N;c++){const cap=this.capFor(c);if(cap&&this.troops[c]<cap)this.troops[c]=Math.min(cap,this.troops[c]+REGEN_PER_SECOND)}}botAct(fac){const preferName=this.S.stage===4&&fac==="allied"?"Germany":null;const pairs=[];for(let c=0;c<N;c++){if(this.factionOf(c)!==fac||this.troops[c]<BOT_MIN_TROOPS)continue;for(const n of neighbours(c)){const fn=this.factionOf(n);if(!fn||!this.isEnemy(fac,fn))continue;const preferred=preferName&&NAMES[this.owner[n]]===preferName;pairs.push([c,n,preferred?1:0])}}if(pairs.length===0)return;const best=pairs.some(p=>p[2])?pairs.filter(p=>p[2]):pairs;const[s,t]=best[Math.floor(Math.random()*best.length)];this.attack(s,t)}runBots(){const S=this.S;for(const fac of Object.keys(BOT_INTERVAL)){if(fac==="usa"&&S.stage<4)continue;if(fac==="soviet"&&!S.betrayed)continue;const due=S.bots[fac]??0;if(S.gameSeconds>=due){this.botAct(fac);S.bots[fac]=S.gameSeconds+BOT_INTERVAL[fac]*(.8+Math.random()*.4)}}}step(dt){if(!this.running)return;const S=this.S;const gained=dt*S.speed;S.gameSeconds+=gained;S.regenAcc+=gained;while(S.regenAcc>=1){S.regenAcc-=1;this.regen()}this.runBots();this.checkAcc+=dt;if(this.checkAcc>=.25){this.checkAcc=0;this.checkEnds()}}checkEnds(){const S=this.S;if(S.over||S.victory)return;if(!S.outroQueued&&S.introDone&&S.stage<STAGES.length&&this.objectiveMet(S.stage)){S.outroQueued=true;this.completeStage();return}if(S.stage===4&&S.introDone&&this.alliesTimeLeft()<=0){return this.failGame("The Allies did not take Berlin in time.")}if(this.countFaction("china")===0)return this.failGame("China has fallen.");if(Math.floor(S.gameSeconds)>=DEADLINE_DAYS){return this.failGame("1970 deadline reached before the USSR fell.")}}enqueue(entry){this.queue.push(entry)}openNext(){if(this.vn||this.queue.length===0)return;this.vn=this.queue.shift();this.vn.i=0}vnAdvance(){if(!this.vn)return;if(this.vn.i<this.vn.lines.length-1){this.vn.i++;return}const done=this.vn.onDone;this.vn=null;if(done)done();this.openNext()}vnSkip(){if(!this.vn)return;this.vn.i=this.vn.lines.length-1;this.vnAdvance()}queueStageIntro(i){const st=STAGES[i];this.enqueue({title:`Stage ${i+1}: ${st.title}`,scene:st.scene,lines:st.intro,onDone:()=>{this.S.introDone=true}})}queueEvent(ev,flag){this.enqueue({title:ev.title,scene:ev.scene,lines:ev.lines,onDone:()=>{this.S[flag]=true}})}applyPostWar(){const target=NAMES.indexOf("USSR");let moved=0;for(let c=0;c<N;c++){if(POST_WAR_EASTERN.includes(NAMES[this.owner[c]])){this.owner[c]=target;moved++}}this.S.postWar=true;this.log(`Post-WW2 borders: Eastern Europe (${moved} provinces) passes to the USSR.`)}startStage(i){const S=this.S;S.stage=i;S.stageStart=S.gameSeconds;S.declineUntil=0;S.introDone=false;S.outroQueued=false;S.bots={};if(i===3&&!S.postWar){this.applyPostWar();this.queueEvent(EVENTS.postwar,"postWarShown")}if(i===LAST){S.betrayed=true;if(!S.betrayalShown)this.queueEvent(EVENTS.betrayal,"betrayalShown")}this.queueStageIntro(i);this.openNext()}completeStage(){const idx=this.S.stage;if(idx>=STAGES.length)return;const st=STAGES[idx];this.enqueue({title:`Stage ${idx+1}: ${st.title}`,scene:st.scene,lines:st.outro,onDone:()=>{if(!this.S.letters.includes(idx))this.S.letters.push(idx);if(idx===LAST){this.S.victory=true;this.S.stage=STAGES.length;this.log("The USSR has fallen. Campaign complete.")}else{this.startStage(idx+1)}}});this.openNext()}failGame(reason){this.S.over=reason;this.queue=[];this.vn=null;this.log(reason)}canDecide(){const S=this.S;return S.stage===2&&S.introDone&&!S.allianceAccepted&&!this.ended}accept(){if(!this.canDecide())return;const S=this.S;S.allianceAccepted=true;S.declineUntil=0;this.log("You accepted the alliance with the USSR.");if(!S.outroQueued){S.outroQueued=true;this.completeStage()}}decline(){if(!this.canDecide())return;this.S.declineUntil=this.S.gameSeconds+DECLINE_SECONDS;this.log(`You declined the USSR. No attacks on the USSR for ${DECLINE_SECONDS} seconds.`)}declineActive(){return this.S.gameSeconds<this.S.declineUntil}};function fmtTime(seconds){const s=Math.max(0,Math.floor(seconds));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}var MIN_NUMBER_ZOOM=18;var MAX_NUMBER_CELLS=6e3;var MAX_SCALE=40;var Renderer=class{constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext("2d");this.buf=document.createElement("canvas");this.buf.width=W;this.buf.height=H;this.bctx=this.buf.getContext("2d");this.img=this.bctx.createImageData(W,H);this.palette="standard";this.showNumbers=true;this.cw=0;this.ch=0;this.dpr=1;this.s=1;this.ox=0;this.oy=0;this.minS=1;this.passiveCache=new Map}resize(){const cw=this.canvas.clientWidth||1;const ch=this.canvas.clientHeight||cw/2;const dpr=window.devicePixelRatio||1;const ratio=this.cw?cw/this.cw:1;this.cw=cw;this.ch=ch;this.dpr=dpr;this.canvas.width=Math.round(cw*dpr);this.canvas.height=Math.round(ch*dpr);this.minS=cw/W;if(!this.s||this.s<this.minS)this.s=this.minS;else{this.s*=ratio;this.ox*=ratio;this.oy*=ratio}this.clamp()}fit(){this.s=this.minS;this.clamp(true)}clamp(centre=false){const s=this.s;const mw=W*s,mh=H*s;if(mw<=this.cw||centre)this.ox=(this.cw-mw)/2;else this.ox=Math.min(0,Math.max(this.cw-mw,this.ox));if(mh<=this.ch||centre)this.oy=(this.ch-mh)/2;else this.oy=Math.min(0,Math.max(this.ch-mh,this.oy))}zoomAt(px,py,factor){const next=Math.min(MAX_SCALE,Math.max(this.minS,this.s*factor));const mapX=(px-this.ox)/this.s;const mapY=(py-this.oy)/this.s;this.s=next;this.ox=px-mapX*next;this.oy=py-mapY*next;this.clamp()}zoomCentre(factor){this.zoomAt(this.cw/2,this.ch/2,factor)}panBy(dx,dy){this.ox+=dx;this.oy+=dy;this.clamp()}reveal(c){const col=c%W,row=Math.floor(c/W);const x=this.ox+col*this.s,y=this.oy+row*this.s;const m=this.s*2;if(x<m)this.ox+=m-x;if(x+this.s>this.cw-m)this.ox-=x+this.s-(this.cw-m);if(y<m)this.oy+=m-y;if(y+this.s>this.ch-m)this.oy-=y+this.s-(this.ch-m);this.clamp()}cellAt(clientX,clientY){const rect=this.canvas.getBoundingClientRect();const px=clientX-rect.left,py=clientY-rect.top;const col=Math.floor((px-this.ox)/this.s);const row=Math.floor((py-this.oy)/this.s);if(col<0||row<0||col>=W||row>=H)return-1;return row*W+col}passiveColor(id){if(this.passiveCache.has(id))return this.passiveCache.get(id);let h=0;const s=NAMES[id];for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)>>>0;const v=58+h%22;const rgb=[v,v+4+(h>>8)%6,v-6];this.passiveCache.set(id,rgb);return rgb}cellRGB(g,c,pal){const id=g.owner[c];if(id===0)return[18,26,31];const f=g.factionOf(c);const rgb=f&&pal[f]?pal[f]:id===1?[60,66,55]:this.passiveColor(id);const cap=g.capFor(c);const shade=cap?.7+.3*Math.min(1,g.troops[c]/cap):.85;return[rgb[0]*shade,rgb[1]*shade,rgb[2]*shade]}draw(g,opts={}){const pal=FACTION_COLOR[this.palette]||FACTION_COLOR.standard;const{sel=-1,kcell=-1}=opts;const targets=new Set;if(sel>=0){for(const n of neighbours(sel))if(g.canPlayerAttack(sel,n))targets.add(n);for(const cap of Object.values(g.capCell))if(g.canPlayerAttack(sel,cap))targets.add(cap)}const data=this.img.data;for(let c=0;c<N;c++){let[r,gr,b]=this.cellRGB(g,c,pal);if(c===sel){r=255;gr=240;b=200}else if(targets.has(c)){r=Math.min(255,r+90);gr*=.55;b*=.55}else if(g.capSet.has(c)){r=Math.min(255,r+25);gr=Math.min(255,gr+25);b=Math.min(255,b+25)}const i=c*4;data[i]=r;data[i+1]=gr;data[i+2]=b;data[i+3]=255}this.bctx.putImageData(this.img,0,0);const ctx=this.ctx;const k=this.dpr*this.s;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,this.canvas.width,this.canvas.height);ctx.imageSmoothingEnabled=false;ctx.setTransform(k,0,0,k,this.ox*this.dpr,this.oy*this.dpr);ctx.drawImage(this.buf,0,0);const line=2/this.s;ctx.lineWidth=line;ctx.strokeStyle="#c9a24a";for(const cap of Object.values(g.capCell)){const x=cap%W,y=Math.floor(cap/W);ctx.strokeRect(x+.1,y+.1,.8,.8)}if(sel>=0){ctx.strokeStyle="#f7f3e3";ctx.strokeRect(sel%W+.05,Math.floor(sel/W)+.05,.9,.9)}if(kcell>=0){ctx.strokeStyle="#e6e1cc";ctx.setLineDash([3/this.s,2/this.s]);ctx.strokeRect(kcell%W+.02,Math.floor(kcell/W)+.02,.96,.96);ctx.setLineDash([])}if(this.showNumbers&&this.s>=MIN_NUMBER_ZOOM)this.drawNumbers(g)}drawNumbers(g){const ctx=this.ctx;const c0=Math.max(0,Math.floor(-this.ox/this.s));const c1=Math.min(W,Math.ceil((this.cw-this.ox)/this.s));const r0=Math.max(0,Math.floor(-this.oy/this.s));const r1=Math.min(H,Math.ceil((this.ch-this.oy)/this.s));if((c1-c0)*(r1-r0)>MAX_NUMBER_CELLS)return;ctx.font="0.42px 'JetBrains Mono', ui-monospace, monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=.1;ctx.strokeStyle="rgba(0,0,0,0.75)";ctx.fillStyle="#f7f3e3";for(let r=r0;r<r1;r++)for(let col=c0;col<c1;col++){const c=r*W+col;if(!g.capFor(c))continue;const t=String(Math.floor(g.troops[c]));ctx.strokeText(t,col+.5,r+.55);ctx.fillText(t,col+.5,r+.55)}}};function loadGame(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(_){return null}}function saveGame(data){try{localStorage.setItem(SAVE_KEY,JSON.stringify(data))}catch(_){}}function loadSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS_KEY))||{}}catch(_){return{}}}function saveSettings(settings){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch(_){}}var $=id=>document.getElementById(id);var esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);var num=n=>Math.floor(n).toLocaleString("en");var pad2=n=>String(n).padStart(2,"0");var FACTION_LABEL={china:"China",warlord:"Warlords",axis:"Axis",allied:"Allies",soviet:"USSR",usa:"USA",passive:"Neutral"};var LEGEND=[["china","China"],["warlord","Warlords"],["axis","Axis"],["allied","Allies"],["soviet","USSR"],["usa","USA"]];var DEFAULT_HOVER="Click a province you hold, then an enemy next to it (or an enemy capital, once you can invade). Drag to pan, scroll to zoom.";function slot(el,src,label){el.innerHTML=`<span class="slot">${esc(label)}: ${esc(src)}</span><img alt="" src="${esc(src)}">`;const img=el.querySelector("img");img.addEventListener("error",()=>img.remove())}var UI=class{constructor(app2){this.app=app2;this.sel=-1;this.kcell=-1;this.hover=-1;this.tab="mission";this.sig="";this.vnKey="";this.confirmReset=false;this.endDismissed=false;this.overlay=null;this.uiPaused=false;this.pts=new Map;this.drag=null;this.pinch=0;this.canvas=$("map");this.r=new Renderer(this.canvas);this.applySettings();this.bind();this.r.resize();this.r.fit();this.refresh(true);this.updateHover()}get g(){return this.app.game}applySettings(){const s=this.app.settings;const b=document.body;b.classList.toggle("cb",!!s.colourBlind);b.classList.toggle("reduce-motion",!!s.reduceMotion);b.classList.toggle("large-text",!!s.largeText);this.r.palette=s.colourBlind?"colorblind":"standard";this.r.showNumbers=s.numbers!==false;document.querySelectorAll("[data-setting]").forEach(i=>{const k=i.dataset.setting;i.checked=k==="numbers"?s.numbers!==false:!!s[k]});const pal=FACTION_COLOR[this.r.palette];$("legend").innerHTML=LEGEND.map(([k,l])=>`<span><i style="background:rgb(${pal[k].join(",")})"></i>${l}</span>`).join("")+`<span><i style="background:rgb(58,62,52)"></i>Neutral (cannot be attacked)</span>`}setSetting(k,v){this.app.settings[k]=v;saveSettings(this.app.settings);this.applySettings()}bind(){document.addEventListener("click",e=>this.onClick(e));document.addEventListener("change",e=>{const i=e.target.closest&&e.target.closest("[data-setting]");if(i)this.setSetting(i.dataset.setting,i.type==="checkbox"?i.checked:i.value)});document.addEventListener("keydown",e=>this.onKey(e));const cv=this.canvas;cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);this.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(this.pts.size===1)this.drag={sx:e.clientX,sy:e.clientY,moved:false};if(this.pts.size===2){this.pinch=this.pinchDist();this.drag=null}});cv.addEventListener("pointermove",e=>{const p=this.pts.get(e.pointerId);if(!p){this.setHover(this.r.cellAt(e.clientX,e.clientY));return}if(this.pts.size===1&&this.drag){this.r.panBy(e.clientX-p.x,e.clientY-p.y);if(Math.hypot(e.clientX-this.drag.sx,e.clientY-this.drag.sy)>6)this.drag.moved=true}else if(this.pts.size===2){const d=this.pinchDist();if(this.pinch>0){const m=this.mid();this.r.zoomAt(m.x,m.y,d/this.pinch)}this.pinch=d;if(this.drag)this.drag.moved=true}p.x=e.clientX;p.y=e.clientY});const up=e=>{const single=this.pts.size===1&&this.drag;this.pts.delete(e.pointerId);if(e.type==="pointerup"&&single&&!this.drag.moved){this.clickCell(this.r.cellAt(e.clientX,e.clientY))}if(this.pts.size===0)this.drag=null;if(this.pts.size<2)this.pinch=0};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("pointerleave",()=>{if(this.pts.size===0)this.setHover(-1)});cv.addEventListener("wheel",e=>{e.preventDefault();const rect=cv.getBoundingClientRect();this.r.zoomAt(e.clientX-rect.left,e.clientY-rect.top,e.deltaY<0?1.15:1/1.15)},{passive:false});const resize=()=>this.r.resize();if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);else window.addEventListener("resize",resize)}pinchDist(){const[a,b]=[...this.pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)}mid(){const[a,b]=[...this.pts.values()];const rect=this.canvas.getBoundingClientRect();return{x:(a.x+b.x)/2-rect.left,y:(a.y+b.y)/2-rect.top}}onClick(e){const act=e.target.closest&&e.target.closest("[data-act]");if(act)return this.act(act.dataset.act,act);if(e.target.matches&&e.target.matches("[data-backdrop]"))return this.closeOverlay();if(this.g.vn&&e.target.closest("#vn")){this.g.vnAdvance();return this.changed()}}onKey(e){const g=this.g;if(e.key==="Escape"){if(g.vn){g.vnSkip();return this.changed()}if(this.overlay)return this.closeOverlay();if(this.sel>=0||this.kcell>=0){this.sel=-1;this.kcell=-1;this.updateHover()}return}if(g.vn){if(e.key===" "||e.key==="Enter"){e.preventDefault();g.vnAdvance();this.changed()}return}if(this.overlay)return;const t=e.target;if(t&&t.closest&&t.closest("input,textarea,select"))return;const onButton=t&&t.tagName==="BUTTON";const onCanvas=document.activeElement===this.canvas;if(onCanvas&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();const dx=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;const dy=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;const base=this.kcell>=0?this.kcell:this.sel>=0?this.sel:H/2*W+W/2;const col=Math.min(W-1,Math.max(0,base%W+dx));const row=Math.min(H-1,Math.max(0,Math.floor(base/W)+dy));this.kcell=row*W+col;this.r.reveal(this.kcell);return this.updateHover()}if(onCanvas&&(e.key==="Enter"||e.key===" ")&&this.kcell>=0){e.preventDefault();return this.clickCell(this.kcell)}if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)&&!onButton){e.preventDefault();const d=40;this.r.panBy(e.key==="ArrowLeft"?d:e.key==="ArrowRight"?-d:0,e.key==="ArrowUp"?d:e.key==="ArrowDown"?-d:0);return}if(onButton)return;switch(e.key){case" ":case"p":case"P":e.preventDefault();g.S.paused=!g.S.paused;break;case"1":g.S.speed=1;break;case"2":g.S.speed=2;break;case"4":g.S.speed=4;break;case"+":case"=":this.r.zoomCentre(1.25);break;case"-":case"_":this.r.zoomCentre(.8);break;case"0":this.r.fit();break;case"h":case"H":case"?":return this.openOverlay("help");default:return}this.changed()}setHover(c){if(c===this.hover)return;this.hover=c;this.updateHover()}clickCell(c){if(c<0||this.g.vn)return;this.sel=this.g.clickCell(c,this.sel);this.kcell=c;this.changed()}act(name,el){const g=this.g,S=g.S,v=el.dataset.v;switch(name){case"speed":S.speed=Number(v);break;case"pause":S.paused=!S.paused;break;case"tab":this.tab=v;break;case"zoom-in":this.r.zoomCentre(1.25);break;case"zoom-out":this.r.zoomCentre(.8);break;case"fit":this.r.fit();break;case"accept":g.accept();break;case"decline":g.decline();break;case"clear":this.sel=-1;break;case"letter":return this.openLetter(Number(v));case"vn-skip":g.vnSkip();break;case"open":return this.openOverlay(v);case"close":return this.closeOverlay();case"restart":return this.restart(true);case"dismiss-end":this.endDismissed=true;break;case"reset":if(!this.confirmReset){this.confirmReset=true;this.refresh(true);setTimeout(()=>{this.confirmReset=false;this.refresh(true)},4e3);return}return this.restart(false);case"export":$("save-text").value=JSON.stringify(g.serialize());$("save-msg").textContent="Save exported. Select the text and copy it somewhere safe.";return this.selectSave();case"import":return this.importSave();case"copy":return this.copySave();case"select":return this.selectSave();default:return}this.changed()}openOverlay(name){if(this.overlay)this.closeOverlay(true);this.overlay=name;$(name).hidden=false;if(!this.g.S.paused){this.g.S.paused=true;this.uiPaused=true}const focus=$(name).querySelector("[data-autofocus]")||$(name).querySelector("button");if(focus)focus.focus();this.changed()}closeOverlay(silent){if(!this.overlay)return;$(this.overlay).hidden=true;this.overlay=null;if(this.uiPaused){this.g.S.paused=false;this.uiPaused=false}if(!silent)this.changed()}openLetter(i){const L=STAGES[i].letter;$("letter-title").textContent=L.title;$("letter-body").textContent=L.body;this.openOverlay("letter")}restart(keepLetters){this.app.game=Game.create(keepLetters?this.g.S.letters:[]);this.sel=-1;this.kcell=-1;this.confirmReset=false;this.vnKey="";this.endDismissed=false;this.uiPaused=false;if(this.overlay){$(this.overlay).hidden=true;this.overlay=null}saveGame(this.g.serialize());this.refresh(true)}selectSave(){const t=$("save-text");t.focus();t.select()}async copySave(){const text=$("save-text").value;try{await navigator.clipboard.writeText(text);$("save-msg").textContent="Copied."}catch(_){this.selectSave();$("save-msg").textContent="Copy is blocked here. The text is selected, so press Ctrl+C."}}importSave(){try{const data=JSON.parse($("save-text").value);this.app.game=Game.fromSave(data);this.sel=-1;this.kcell=-1;this.vnKey="";this.uiPaused=false;this.endDismissed=false;$("save-msg").textContent="Save loaded.";if(this.overlay){$(this.overlay).hidden=true;this.overlay=null}saveGame(this.g.serialize());this.refresh(true)}catch(err){$("save-msg").textContent="That text is not a valid save: "+err.message}}changed(){saveGame(this.g.serialize());this.refresh()}refresh(force=false){const g=this.g,S=g.S;const key=JSON.stringify([S.stage,S.victory,S.over,S.introDone,S.allianceAccepted,S.betrayed,S.paused,S.speed,S.letters,S.log[0],S.log.length,!!g.vn,g.queue.length,this.sel,this.tab,this.confirmReset,this.endDismissed,g.canDecide(),g.declineActive(),this.overlay]);if(force||key!==this.sig){this.sig=key;this.renderSide();this.renderLetters();this.renderEnd()}this.renderChrome();this.renderVN()}renderChrome(){const g=this.g,S=g.S;document.querySelectorAll("[data-act=speed]").forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.v)===S.speed)));const pb=$("btn-pause");pb.textContent=S.paused?"Resume":"Pause";pb.setAttribute("aria-pressed",String(S.paused));$("status").textContent=g.ended?"Ended":g.vn?"Dialogue":S.paused?"Paused":"Running";const hasLetters=S.letters.length>0;$("tab-gallery").hidden=!hasLetters;$("letter-count").textContent=hasLetters?`(${S.letters.length})`:"";if(!hasLetters&&this.tab==="gallery")this.tab="mission";document.querySelectorAll("[data-act=tab]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.v===this.tab)));$("mission").hidden=this.tab!=="mission";$("gallery").hidden=this.tab!=="gallery";$("date").textContent=fmtDate2(S.gameSeconds);const days=Math.floor(S.gameSeconds);$("days-left").textContent=`Day ${num(days)} of ${num(DEADLINE_DAYS)} \xB7 ${num(Math.max(0,DEADLINE_DAYS-days))} days left`}renderSide(){const g=this.g,S=g.S,st=STAGES[S.stage];let obj;if(S.victory){obj=`<div class="panel-h"><span>Complete</span><span class="tag brass">Victory</span></div>
+        <div class="panel-b"><div class="objective">Victory</div><p>The USSR has fallen. Stage 7 complete.</p></div>`}else{const canDecide=g.canDecide();obj=`<div class="panel-h"><span>Stage ${S.stage+1} of ${STAGES.length}</span>
+          <span class="tag ${S.betrayed?"alert":"brass"}">${S.betrayed?"Betrayal":"Campaign"}</span></div>
+        <div class="panel-b">
+          <div class="objective">${esc(st.objective)}</div>
+          <div class="timer">Stage time <b data-live="stage-time"></b> \xB7 pacing target ${fmtClock(PACE_SECONDS)}</div>
+          <div class="progress" data-live="progress"></div>
+          <p class="note">${esc(st.note)}</p>
+          ${st.decision?`<div class="row">
+            <button type="button" class="primary" data-act="accept" ${canDecide?"":"disabled"}>Accept alliance</button>
+            <button type="button" data-act="decline" ${canDecide?"":"disabled"}><span data-live="decline">Decline (60s no attacks on USSR)</span></button>
+          </div>`:""}
+          ${S.stage===4?`<p class="note">The Allies attack Germany. China never attacks it.</p>`:""}
+          ${S.stage>=INVASION_STAGE?`<p class="note">Naval invasion: coastal provinces can attack distant enemies.</p>`:""}
+        </div>`}$("objective-panel").innerHTML=obj;let side=`<div class="panel-h"><span>Stages</span></div><div class="panel-b"><ol class="stages">`;STAGES.forEach((s,i)=>{const done=i<S.stage||S.victory;const now=i===S.stage&&!S.victory;side+=`<li class="${done?"done":now?"now":""}"><span class="n">${pad2(i+1)}</span><span>${esc(s.title)}</span><span class="tag">${done?"done":now?"now":"locked"}</span></li>`});side+=`</ol>`;if(S.betrayed)side+=`<p class="banner">USSR betrayal. Attack incoming.</p>`;side+=`<div class="panel-h mt"><span>Log</span></div><div class="log">`;side+=(S.log.length?S.log.slice(0,12):["No events yet."]).map(l=>`<div>${esc(l)}</div>`).join("");side+=`</div></div>`;$("side-panel").innerHTML=side}renderLetters(){const S=this.g.S;let h=`<div class="panel-h"><span>Letters</span><span>${S.letters.length} of ${STAGES.length}</span></div><div class="panel-b"><div class="letters">`;STAGES.forEach((s,i)=>{h+=S.letters.includes(i)?`<button type="button" class="parchment letter-card" data-act="letter" data-v="${i}" aria-label="Open ${esc(s.letter.title)}"><h3>${esc(s.letter.title)}</h3><p>${esc(s.letter.body)}</p></button>`:`<div class="locked-card">Locked \xB7 Stage ${i+1}</div>`});$("letters").innerHTML=h+`</div></div>`}renderEnd(){const S=this.g.S,ended=this.g.ended;$("end").hidden=!ended||this.endDismissed;if(!ended)return;$("end-title").textContent=S.victory?"Victory":"Game over";$("end-text").textContent=S.victory?`You conquered the USSR on ${fmtDate2(S.gameSeconds)}. Your letters are kept until you reset.`:S.over;$("end-reset").textContent=this.confirmReset?"Click again to confirm":"Reset save and letters"}renderVN(){const vn=this.g.vn;const box=$("vn");if(!vn){box.hidden=true;this.vnKey="";return}const key=`${vn.title}|${vn.i}`;box.hidden=false;if(key===this.vnKey)return;this.vnKey=key;const line=vn.lines[vn.i];const fig=FIGURES[line.fig]||{name:"",sprite:""};slot($("vn-scene"),vn.scene,"PNG slot");slot($("vn-sprite"),fig.sprite,"PNG slot");$("vn-title").textContent=vn.title;$("vn-progress").textContent=`${vn.i+1} / ${vn.lines.length}`;$("vn-tag").textContent=fig.name;$("vn-line").textContent=line.text}frame(){const g=this.g,S=g.S;const st=$("stage-time");if(st&&S.stage<STAGES.length)st.textContent=fmtClock(S.gameSeconds-S.stageStart);const pr=document.querySelector("[data-live=progress]");if(pr&&S.stage<STAGES.length)pr.textContent=g.progressText(S.stage);const dl=document.querySelector("[data-live=decline]");if(dl){dl.textContent=g.declineActive()?`Decline (no attacks on USSR, ${fmtClock(S.declineUntil-S.gameSeconds)})`:"Decline (60s no attacks on USSR)"}this.refresh();this.updateHover();this.r.draw(g,{sel:this.sel,kcell:this.kcell})}updateHover(){const el=$("hover");const c=this.hover>=0?this.hover:this.kcell;el.innerHTML=c>=0?this.describe(c):esc(DEFAULT_HOVER)}describe(c){const g=this.g;if(g.owner[c]===0)return"Sea.";const f=g.factionOf(c);const cap=g.capSet.has(c)?" \xB7 capital":"";const cap0=g.capFor(c);const troops=cap0?` \xB7 troops ${Math.floor(g.troops[c])}/${cap0}`:"";let out=`<b>${esc(g.nameOf(c))}</b> \xB7 ${FACTION_LABEL[f]||"Neutral"}${cap}${troops}`;if(this.sel>=0&&this.sel!==c){if(g.canPlayerAttack(this.sel,c)){const p=g.attackPreview(this.sel,c);out+=`<br>Attack from ${esc(g.nameOf(this.sel))}: send ${p.send} against ${p.defence}. ${p.win?"<b>Will take it.</b>":"Will not take it."}`}else if(g.canMove(this.sel,c)){const room=Math.min(Math.floor(g.troops[this.sel])-1,Math.floor(cap0-g.troops[c]));out+=`<br>Click to move up to ${Math.max(0,room)} troops here.`}}return out}};function fmtDate2(days){return new Date(START_DATE+Math.floor(days)*864e5).toISOString().slice(0,10)}var defaults={colourBlind:false,reduceMotion:!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches),largeText:false,numbers:true};var app={game:null,settings:{...defaults,...loadSettings()}};try{const saved=loadGame();app.game=saved?Game.fromSave(saved):Game.create()}catch(_){app.game=Game.create()}var ui=new UI(app);var last=performance.now();var sinceSave=0;function loop(now){const dt=Math.min(.25,(now-last)/1e3);last=now;app.game.step(dt);ui.frame();sinceSave+=dt;if(sinceSave>=5){sinceSave=0;saveGame(app.game.serialize())}requestAnimationFrame(loop)}requestAnimationFrame(loop);window.__dummies={app,ui,R:rules_exports,W,H,N,NAMES,get game(){return app.game}};})();
+
+</script>
+
+</body></html>

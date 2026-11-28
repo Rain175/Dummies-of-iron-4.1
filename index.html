@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Dummies of Iron 4</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <h1>Dummies of Iron 4</h1>
+      <div class="sub">Playable test. Placeholder text and art. You play as China, 1938.</div>
+    </div>
+    <div class="clock">
+      <span id="date">1938-01-01</span>
+      <small id="days-left"></small>
+    </div>
+  </header>
+
+  <nav class="toolbar panel" aria-label="Game controls">
+    <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1x</button>
+    <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2x</button>
+    <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4x</button>
+    <button type="button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
+    <button type="button" data-act="clear" title="Clear selection (Esc)">Clear selection</button>
+    <span class="status" id="status" aria-live="polite">Running</span>
+    <span class="toolbar-right">
+      <button type="button" data-act="open" data-v="save">Save</button>
+      <button type="button" data-act="open" data-v="settings">Settings</button>
+      <button type="button" data-act="open" data-v="help">Help</button>
+    </span>
+  </nav>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-act="tab" data-v="mission" aria-selected="true">Campaign</button>
+    <button type="button" role="tab" data-act="tab" data-v="gallery" aria-selected="false" id="tab-gallery" hidden>Letters <span id="letter-count"></span></button>
+  </div>
+
+  <main>
+    <section id="mission">
+      <section class="panel mapcard">
+        <div class="mapwrap">
+          <canvas id="map" tabindex="0" role="img" aria-label="Map of 1938 territories. Click a province you hold, then an enemy next to it. Arrow keys move the cursor when the map has focus."></canvas>
+          <div class="zoombar" role="group" aria-label="Map zoom">
+            <button type="button" data-act="zoom-in" title="Zoom in (+)">+</button>
+            <button type="button" data-act="zoom-out" title="Zoom out (-)">&minus;</button>
+            <button type="button" data-act="fit" title="Fit the whole map (0)">Fit</button>
+          </div>
+        </div>
+        <div class="hover" id="hover" aria-live="polite"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <div class="grid2">
+        <section class="panel" id="objective-panel"></section>
+        <aside class="panel" id="side-panel"></aside>
+      </div>
+    </section>
+
+    <section id="gallery" hidden>
+      <section class="panel" id="letters"></section>
+    </section>
+  </main>
+</div>
+
+<!-- Visual novel: opens automatically at stage start and on events. Click, Space or Enter advances. Esc skips. -->
+<div class="vn" id="vn" hidden role="dialog" aria-modal="true" aria-label="Story">
+  <div class="vn-scene" id="vn-scene"></div>
+  <div class="vn-sprite" id="vn-sprite"></div>
+  <div class="vn-title" id="vn-title"></div>
+  <div class="vn-progress"><span id="vn-progress"></span>
+    <button type="button" class="vn-skip" data-act="vn-skip">Skip</button></div>
+  <div class="vn-tag" id="vn-tag"></div>
+  <div class="vn-box"><p class="vn-line" id="vn-line"></p><span class="vn-cue" aria-hidden="true">▼</span></div>
+</div>
+
+<!-- Letter reader -->
+<div class="overlay" id="letter" hidden role="dialog" aria-modal="true" aria-labelledby="letter-title" data-backdrop>
+  <div class="sheet-wrap">
+    <button type="button" class="sheet-close" data-act="close">Close</button>
+    <article class="parchment letter-sheet">
+      <h2 id="letter-title"></h2>
+      <div class="body" id="letter-body"></div>
+    </article>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="overlay" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="settings-title">Settings</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b">
+      <label class="check"><input type="checkbox" data-setting="colourBlind" data-autofocus> Colour-blind palette (Okabe-Ito)</label>
+      <label class="check"><input type="checkbox" data-setting="reduceMotion"> Reduce motion (no blinking cue)</label>
+      <label class="check"><input type="checkbox" data-setting="largeText"> Larger text</label>
+      <label class="check"><input type="checkbox" data-setting="numbers"> Show troop numbers when zoomed in</label>
+      <p class="note">Settings are saved in this browser.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Help -->
+<div class="overlay" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="help-title">Help</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b help">
+      <h3>The campaign</h3>
+      <p>You play China from 1938. Each stage has an objective. Finishing one unlocks its letter. Losing a stage, or running past the 1970 deadline, ends the game and you start again.</p>
+      <h3>Controls</h3>
+      <ul>
+        <li><b>Click</b> a province you hold to select it. Click an enemy next to it to attack. Click an enemy capital once invasions are open.</li>
+        <li><b>Click</b> another province you hold next to the selection to move troops there.</li>
+        <li><b>Drag</b> to pan. <b>Scroll</b> or pinch to zoom. <b>+ / − / Fit</b> buttons also zoom.</li>
+        <li><b>Keys:</b> P or Space pause · 1, 2, 4 speed · + − zoom · 0 fit · Esc clear selection · H help.</li>
+        <li>With the map focused (Tab), arrow keys move a cursor, Enter attacks or moves.</li>
+      </ul>
+      <h3>Saves</h3>
+      <p>Progress saves in this browser. Use <b>Save</b> to copy your progress as text and load it on another device.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Save export and import -->
+<div class="overlay" id="save" hidden role="dialog" aria-modal="true" aria-labelledby="save-title" data-backdrop>
+  <div class="modal">
+    <div class="panel-h"><span id="save-title">Save</span><button type="button" data-act="close">Close</button></div>
+    <div class="panel-b">
+      <p class="note" style="margin-top:0">Export copies your progress into the box. Paste a save here and press Load to restore it.</p>
+      <textarea id="save-text" class="save-text" spellcheck="false" aria-label="Save text"></textarea>
+      <div class="row">
+        <button type="button" data-act="export">Export</button>
+        <button type="button" data-act="copy">Copy</button>
+        <button type="button" data-act="select">Select all</button>
+        <button type="button" class="primary" data-act="import">Load</button>
+      </div>
+      <p class="sub" id="save-msg" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<!-- End screen -->
+<div class="overlay" id="end" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+  <div class="modal">
+    <div class="panel-h"><span id="end-title">Game over</span></div>
+    <div class="panel-b">
+      <p id="end-text" style="margin-top:0"></p>
+      <div class="row">
+        <button type="button" data-act="dismiss-end">View campaign</button>
+        <button type="button" class="primary" data-act="restart">Restart campaign</button>
+        <button type="button" class="danger" id="end-reset" data-act="reset">Reset save and letters</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
