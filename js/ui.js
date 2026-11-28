@@ -62,7 +62,8 @@ export class UI {
     this.r.showNumbers = s.numbers !== false;
     document.querySelectorAll("[data-setting]").forEach((i) => {
       const k = i.dataset.setting;
-      i.checked = k === "numbers" ? s.numbers !== false : !!s[k];
+      if (i.tagName === "SELECT") i.value = s[k] || R.DEFAULT_DIFFICULTY;
+      else i.checked = k === "numbers" ? s.numbers !== false : !!s[k];
     });
     const pal = R.FACTION_COLOR[this.r.palette];
     $("legend").innerHTML = LEGEND.map(([k, l]) => `<span><i style="background:rgb(${pal[k].join(",")})"></i>${l}</span>`).join("")
@@ -279,7 +280,7 @@ export class UI {
   }
 
   restart(keepLetters) {
-    this.app.game = Game.create(keepLetters ? this.g.S.letters : []);
+    this.app.game = Game.create(keepLetters ? this.g.S.letters : [], this.app.settings.difficulty || R.DEFAULT_DIFFICULTY);
     this.sel = -1; this.kcell = -1; this.confirmReset = false; this.vnKey = ""; this.endDismissed = false;
     this.uiPaused = false;
     if (this.overlay) { $(this.overlay).hidden = true; this.overlay = null; }

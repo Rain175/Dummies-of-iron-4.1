@@ -23,6 +23,14 @@ export const EVENTS = {
   },
 };
 
+// Random events. The game picks one every so often; effects are applied in js/game.js.
+export const RANDOM_EVENTS = [
+  { id: "famine", title: "Famine in the provinces", text: "Harvests fail. Every province you hold loses a fifth of its troops." },
+  { id: "hero", title: "A hero rises", text: "A local commander joins you. A random province of yours gains 6 troops." },
+  { id: "supply", title: "Supply shortage", text: "Railways are cut. Regrowth is halved for a while." },
+  { id: "aid", title: "Foreign aid", text: "Supplies arrive from abroad. Three of your provinces gain 4 troops." },
+];
+
 export const STAGES = [
   {
     title: "Reunite China",
@@ -38,8 +46,8 @@ export const STAGES = [
   },
   {
     title: "Conquer Japan",
-    objective: "Take Japan, Korea, Taiwan and Manchuria",
-    note: "Capture Tokyo to take the Japanese state. Mongolia does not count.",
+    objective: "Force Japan to surrender",
+    note: "Japan surrenders when you hold 85% of its provinces. Japan only fights back after you attack it.",
     scene: "assets/scenes/stage2.png",
     intro: [{ fig: "a", text: "[placeholder] Japan will not stop on its own." }],
     outro: [{ fig: "b", text: "[placeholder] Japan has fallen. Now the north." }],
@@ -57,8 +65,8 @@ export const STAGES = [
   },
   {
     title: "Italy and the war",
-    objective: "Conquer Italy",
-    note: "Capture Rome. Post-WW2 borders apply from the start of this stage.",
+    objective: "Force Italy to surrender",
+    note: "Hold 85% of Italy's provinces. Post-WW2 borders apply from the start of this stage.",
     scene: "assets/scenes/stage4.png",
     intro: [{ fig: "a", text: "[placeholder] Italy is next." }],
     outro: [{ fig: "b", text: "[placeholder] Italy is finished." }],
@@ -67,28 +75,37 @@ export const STAGES = [
   {
     title: "Help the Allies: Germany",
     objective: "The Allies take Germany",
-    note: "The Allies must capture Berlin within 1,200 game days, which is 20 minutes at 1x. If they fail, the game ends.",
+    note: "The Allies must force Germany to surrender within 1,200 game days, which is 20 minutes at 1x. China never attacks Germany. If they fail, the game ends.",
     scene: "assets/scenes/stage5.png",
     intro: [{ fig: "b", text: "[placeholder] Germany is the last wall." }],
     outro: [{ fig: "a", text: "[placeholder] Germany has fallen." }],
     letter: { title: "Letter 5", body: "[placeholder letter text]" },
   },
   {
-    title: "Cold War: the USA",
-    objective: "Conquer the USA",
-    note: "Capture Washington. Taking the USA triggers the USSR betrayal.",
+    title: "Clear Europe",
+    objective: "Take all of Europe",
+    note: "Take every European province except USSR land, including the passive countries. Then the map updates.",
     scene: "assets/scenes/stage6.png",
-    intro: [{ fig: "a", text: "[placeholder] The Cold War starts now." }],
-    outro: [{ fig: "b", text: "[placeholder] The USA is ours." }],
+    intro: [{ fig: "a", text: "[placeholder] Germany is gone. Europe is still full of enemies." }],
+    outro: [{ fig: "b", text: "[placeholder] Europe is ours, except the Soviet lands." }],
     letter: { title: "Letter 6", body: "[placeholder letter text]" },
   },
   {
-    title: "Betrayal: the USSR",
-    objective: "Conquer the USSR",
-    note: "Win condition. Capture Moscow.",
+    title: "Cold War: the USA",
+    objective: "Force the USA to surrender",
+    note: "The USSR takes half of the USA's provinces slowly. You take the rest and must take at least one yourself. Hold 85% of the USA's provinces to win.",
     scene: "assets/scenes/stage7.png",
-    intro: [{ fig: "a", text: "[placeholder] The final stage. Take the capital." }],
-    outro: [{ fig: "b", text: "[placeholder] The USSR has fallen." }],
+    intro: [{ fig: "a", text: "[placeholder] The Cold War starts now." }],
+    outro: [{ fig: "b", text: "[placeholder] The USA is ours." }],
     letter: { title: "Letter 7", body: "[placeholder letter text]" },
+  },
+  {
+    title: "Betrayal: the USSR",
+    objective: "Force the USSR to surrender",
+    note: "The USSR turns on you and attacks your provinces slowly. Hold 85% of the USSR's provinces to win.",
+    scene: "assets/scenes/stage8.png",
+    intro: [{ fig: "a", text: "[placeholder] The final stage. Take the Soviet lands." }],
+    outro: [{ fig: "b", text: "[placeholder] The USSR has fallen." }],
+    letter: { title: "Letter 8", body: "[placeholder letter text]" },
   },
 ];

@@ -37,7 +37,7 @@ ok(!(await page.isVisible("#settings")), "Esc closes settings");
 await page.click("[data-act=open][data-v=save]");
 await page.click("[data-act=export]");
 const text = await page.inputValue("#save-text");
-ok(text.startsWith("{") && text.includes('"ownerRuns"'), "export writes the save JSON into the box");
+ok(text.startsWith("{") && text.includes('"pOwner"'), "export writes the save JSON into the box");
 await page.fill("#save-text", "not json");
 await page.click("[data-act=import]");
 ok((await page.textContent("#save-msg")).includes("not a valid save"), "bad save text is rejected with a message");

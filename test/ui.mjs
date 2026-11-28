@@ -18,7 +18,7 @@ await page.click(".vn-skip");
 await page.waitForTimeout(200);
 ok(await page.evaluate(() => !__dummies.game.vn), "skip closes the intro");
 ok((await page.textContent("#objective-panel .objective")).includes("Defeat the warlords"), "objective shows stage 1");
-ok(await page.evaluate(() => localStorage.getItem("dummies-of-iron-4-save-v3") !== null), "progress saved to localStorage");
+ok(await page.evaluate(() => localStorage.getItem("dummies-of-iron-4-save-v4") !== null), "progress saved to localStorage");
 
 // zoom controls
 const s0 = await page.evaluate(() => __dummies.ui.r.s);
@@ -54,7 +54,7 @@ if (target) {
     const r = __dummies.ui.canvas.getBoundingClientRect(), R = __dummies.ui.r;
     return { x: r.left + R.ox + ((c % __dummies.W) + 0.5) * R.s, y: r.top + R.oy + (Math.floor(c / __dummies.W) + 0.5) * R.s };
   }, target);
-  const before = await page.evaluate((n) => __dummies.game.troops[n], target.n);
+  const before = await page.evaluate((n) => ({ o: __dummies.game.owner[n], t: __dummies.game.troops[n] }), target.n);
   await page.mouse.click(pos.x, pos.y);
   const sel = await page.evaluate(() => __dummies.ui.sel);
   ok(sel === target.c, "clicking your province selects it");
@@ -63,8 +63,8 @@ if (target) {
     return { x: r.left + R.ox + ((n % __dummies.W) + 0.5) * R.s, y: r.top + R.oy + (Math.floor(n / __dummies.W) + 0.5) * R.s };
   }, target);
   await page.mouse.click(npos.x, npos.y);
-  const after = await page.evaluate((n) => __dummies.game.troops[n], target.n);
-  ok(after !== before, `clicking the enemy attacks it (${before.toFixed(1)} -> ${after.toFixed(1)})`);
+  const after = await page.evaluate((n) => ({ o: __dummies.game.owner[n], t: __dummies.game.troops[n] }), target.n);
+  ok(after.o !== before.o || after.t !== before.t, `clicking the enemy attacks it (owner ${before.o} -> ${after.o}, troops ${before.t} -> ${after.t})`);
 }
 
 // hover text and attack preview
@@ -80,28 +80,34 @@ ok(!(await page.isVisible("#help")), "Esc closes help");
 // Fast-forward through the campaign in the page with the same policy, UI kept live
 const result = await page.evaluate(async () => {
   const { game } = __dummies;
-  const N = __dummies.N, W = __dummies.W;
-  const nb = (c) => [c - W, c + W, c - 1, c + 1].filter((n) => n >= 0 && n < N);
+  const N = __dummies.N;
   let guard = 0; const marks = {};
   const { ui } = __dummies;
+  const P = game.P, prov = game.prov;
+  // Province pairs (land and naval) the player can use, rebuilt each turn.
+  const hostilePairs = () => {
+    const out = [];
+    for (let p = 1; p < P; p++) {
+      if (game.factionOfProv(p) !== "china" || game.pTroops[p] < 2) continue;
+      for (let q = 1; q < P; q++) if (q !== p && game.canProvAttack(p, q)) out.push([p, q]);
+    }
+    return out;
+  };
   while (!game.ended && guard++ < 60000) {
     while (game.vn) game.vnSkip();
     if (game.S.stage === 2 && game.canDecide()) game.accept();
-    let done = false;
-    for (let c = 0; c < N && !done; c++) {
-      if (game.factionOf(c) !== "china" || game.troops[c] < 2) continue;
-      for (const n of [...nb(c), ...Object.values(game.capCell)]) if (game.canPlayerAttack(c, n) && game.attackPreview(c, n).win) { game.attack(c, n); done = true; break; }
+    // Attack only when the send wins; if none does, wear a defender down with a full stack.
+    let best = null, bd = Infinity;
+    for (const [p, q] of hostilePairs()) {
+      if (Math.floor(game.pTroops[p] * __dummies.R.ATTACK_FRACTION) <= game.pTroops[q]) continue;
+      if (game.pTroops[q] < bd) { bd = game.pTroops[q]; best = [p, q]; }
     }
-    for (let c = 0; c < N && !done; c++) {
-      if (game.factionOf(c) !== "china" || game.troops[c] < 4) continue;
-      const touches = nb(c).some((n) => game.factionOf(n) && game.isEnemy("china", game.factionOf(n)));
-      if (touches || (game.S.stage >= 3 && game.isCoastal(c))) continue;
-      for (const d of nb(c)) {
-        if (!game.canMove(c, d)) continue;
-        const frontier = nb(d).some((n) => game.factionOf(n) && game.isEnemy("china", game.factionOf(n)));
-        if (frontier) { game.moveTroops(c, d); done = true; break; }
-      }
+    if (!best) for (let p = 1; p < P && !best; p++) {
+      if (game.factionOfProv(p) !== "china" || game.pTroops[p] < game.capForProv(p) - 1) continue;
+      for (let q = 1; q < P; q++) if (q !== p && game.canProvAttack(p, q)) { best = [p, q]; break; }
     }
+    if (best) game.attackProv(best[0], best[1]);
+    void prov;
     game.step(0.25);
     if (guard % 20 === 0) ui.frame();
     marks[game.S.stage] ??= Math.round(game.S.gameSeconds);
@@ -116,7 +122,7 @@ ok((await page.textContent("#end-title")) === "Victory", "end title says Victory
 ok(await page.isVisible("#tab-gallery"), "gallery tab is visible");
 await page.click("[data-act=dismiss-end]");
 await page.click("[data-act=tab][data-v=gallery]");
-ok((await page.locator(".letter-card").count()) === 7, "all seven letters in the gallery");
+ok((await page.locator(".letter-card").count()) === 8, "all eight letters in the gallery");
 await page.click(".letter-card >> nth=0");
 ok(await page.isVisible("#letter"), "letter reader opens from the gallery");
 await page.keyboard.press("Escape");

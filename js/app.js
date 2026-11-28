@@ -9,14 +9,15 @@ const defaults = {
   reduceMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
   largeText: false,
   numbers: true,
+  difficulty: "normal",
 };
 
 const app = { game: null, settings: { ...defaults, ...loadSettings() } };
 try {
   const saved = loadGame();
-  app.game = saved ? Game.fromSave(saved) : Game.create();
+  app.game = saved ? Game.fromSave(saved) : Game.create([], app.settings.difficulty);
 } catch (_) {
-  app.game = Game.create();
+  app.game = Game.create([], app.settings.difficulty);
 }
 
 const ui = new UI(app);

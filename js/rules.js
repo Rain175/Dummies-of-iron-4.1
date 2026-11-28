@@ -14,16 +14,38 @@ export const ALLY_TIME_LIMIT = 1200;        // Stage 5: Allies must take Berlin 
 // Attackers must out-number the defender, so caps sit below what a full stack can send.
 export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 9 };
 export const CAPITAL_BONUS = 2;             // extra cap for a capital province
-export const REGEN_PER_SECOND = 0.5;
+export const REGEN_PER_SECOND = 0.25;
 export const ATTACK_FRACTION = 0.9;         // share of the attacking stack that is sent
-export const INVASION_STAGE = 3;           // from this stage (Italy on), coastal provinces can launch naval invasions
+export const INVASION_STAGE = 1;           // from Conquer Japan on, coastal provinces can launch naval invasions (Japan is islands)
 export const PLAYER_MIN_TROOPS = 2;         // minimum stack to select or attack from
 export const BOT_MIN_TROOPS = 6;            // bots only attack from stacks this big
 
 export const BOT_INTERVAL = { warlord: 1.6, axis: 3, allied: 1.6, usa: 4, soviet: 5 };
+export const BETRAYAL_ATTACK_INTERVAL = 20; // game days between Soviet betrayal attacks (slow, no capitals)
 
-// Capitals: surrender happens when the capital falls.
+// Stage indices (see content.js)
+export const ALLIES_STAGE = 4;              // Allies take Germany; China never attacks Germany
+export const EUROPE_STAGE = 5;              // Clear Europe: every European province except USSR land
+export const USA_STAGE = 6;                 // USA: the USSR takes half its provinces slowly
+
+// A nation surrenders when this share of its provinces has been taken (any side).
+export const SURRENDER_FRACTION = 0.85;
+export const SURRENDER_NATIONS = ["Empire of Japan", "Italy", "Germany", "United States", "USSR"];
+
+// Clear Europe: nations whose provinces count (by origin, including passive ones).
+export const EUROPE_NATIONS = [
+  "Spain", "Portugal", "France", "United Kingdom", "Belgium", "Netherlands", "Denmark",
+  "Norway", "Sweden", "Finland", "Poland", "Czechoslovakia", "Hungary", "Romania",
+  "Bulgaria", "Yugoslavia", "Albania", "Greece", "Italy", "Germany",
+];
+
+// USA stage: the USSR takes this share of USA provinces, one every SOVIET_HELP_INTERVAL days.
+export const SOVIET_HELP_SHARE = 0.5;
+export const SOVIET_HELP_INTERVAL = 40;
+
+// Capitals: used for their capital bonus and to protect China's capital during the betrayal.
 export const CAPITALS = {
+  "Chinese warlords": [116.4, 39.9],
   "Empire of Japan": [139.7, 35.7],
   "Italy": [12.5, 41.9],
   "Germany": [13.4, 52.5],
@@ -66,7 +88,7 @@ export const FACTION_COLOR = {
   },
 };
 
-export const SAVE_KEY = "dummies-of-iron-4-save-v3";
+export const SAVE_KEY = "dummies-of-iron-4-save-v4";
 export const SETTINGS_KEY = "dummies-of-iron-4-settings-v1";
 
 // Small formatting helpers shared by the UI and the rules.
@@ -77,3 +99,19 @@ export function fmtClock(seconds) {
 export function fmtDate(days) {
   return new Date(START_DATE + Math.floor(days) * 86400000).toISOString().slice(0, 10);
 }
+
+// Difficulty. Set when a campaign starts (Settings chooses it for the next new campaign).
+// bots: bot action interval multiplier (lower = faster bots). regen: troop regrowth multiplier.
+// riot: chance per check that a weak China province rebels into a warlord province.
+// propaganda: chance per check that a weak enemy province next to China defects to China.
+// events: random event frequency multiplier.
+export const DIFFICULTY = {
+  easy:      { label: "Easy",      bots: 1.4,  regen: 1.3, riot: 0,    propaganda: 0.06, events: 0.5 },
+  normal:    { label: "Normal",    bots: 1.0,  regen: 1.0, riot: 0.08, propaganda: 0.05, events: 1 },
+  hard:      { label: "Hard",      bots: 0.75, regen: 0.9, riot: 0.14, propaganda: 0.04, events: 1.25 },
+  nightmare: { label: "Nightmare", bots: 0.55, regen: 0.8, riot: 0.22, propaganda: 0.03, events: 1.5 },
+};
+export const DEFAULT_DIFFICULTY = "normal";
+export const RIOT_CHECK_DAYS = 10;          // game days between propaganda and riot rolls
+export const EVENT_INTERVAL_DAYS = 45;      // game days between random events (before difficulty)
+export const SUPPLY_SHOCK_DAYS = 60;        // how long a supply shortage halves regrowth

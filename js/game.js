@@ -1,36 +1,17 @@
-// Campaign rules and simulation. No DOM access, so it runs in the browser and in Node tests.
+// Campaign rules and simulation at province level. No DOM access, so it runs in the browser and in Node tests.
+// The map is drawn per cell, but every battle, regrowth and surrender works on provinces (js/provinces.js).
 import { MAP } from "./map-data.js";
+import { PROVINCES } from "./provinces.js";
 import * as R from "./rules.js";
-import { STAGES, EVENTS } from "./content.js";
+import { STAGES, EVENTS, RANDOM_EVENTS } from "./content.js";
 
 export const W = MAP.w;
 export const H = MAP.h;
 export const N = W * H;
 export const NAMES = MAP.names; // index 0 = sea, 1 = unnamed land
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 const LAST = STAGES.length - 1;
-
-function decodeGrid(runs) {
-  const out = new Uint16Array(N);
-  let p = 0;
-  for (let k = 0; k < runs.length; k += 2) {
-    out.fill(runs[k], p, p + runs[k + 1]);
-    p += runs[k + 1];
-  }
-  return out;
-}
-
-function encodeGrid(arr) {
-  const runs = [];
-  let i = 0;
-  while (i < arr.length) {
-    let j = i;
-    while (j < arr.length && arr[j] === arr[i]) j++;
-    runs.push(arr[i], j - i);
-    i = j;
-  }
-  return runs;
-}
+const JAPAN = "Empire of Japan";
 
 export function neighbours(c) {
   const r = Math.floor(c / W), col = c % W, out = [];
@@ -41,7 +22,54 @@ export function neighbours(c) {
   return out;
 }
 
-function nearestOwned(owner, name, lon, lat) {
+function decodeRuns(runs) {
+  const out = new Uint16Array(N);
+  let p = 0;
+  for (let k = 0; k < runs.length; k += 2) {
+    out.fill(runs[k], p, p + runs[k + 1]);
+    p += runs[k + 1];
+  }
+  return out;
+}
+
+/* ---------- static province geometry (built once) ---------- */
+
+const base = decodeRuns(MAP.runs);            // nation index per cell
+const prov = decodeRuns(PROVINCES.runs);      // province id per cell, 0 = none
+const P = PROVINCES.provNation.length;        // province ids 0..P-1 (0 unused)
+const pNation = Uint16Array.from(PROVINCES.provNation); // origin nation per province
+const pCells = Array.from({ length: P }, () => []);
+const pAdj = Array.from({ length: P }, () => new Set());
+const pCoast = new Uint8Array(P);
+const pLabel = new Int32Array(P).fill(-1);
+const nationProvs = Array.from({ length: NAMES.length }, () => []);
+
+for (let c = 0; c < N; c++) {
+  const p = prov[c];
+  if (!p) continue;
+  pCells[p].push(c);
+  for (const n of neighbours(c)) {
+    const q = prov[n];
+    if (q && q !== p) pAdj[p].add(q);
+    if (base[n] === 0) pCoast[p] = 1;
+  }
+}
+for (let p = 1; p < P; p++) {
+  const cells = pCells[p];
+  if (!cells.length) continue;
+  let mx = 0, my = 0;
+  for (const c of cells) { mx += c % W; my += Math.floor(c / W); }
+  mx /= cells.length; my /= cells.length;
+  let best = cells[0], bd = Infinity;
+  for (const c of cells) {
+    const d = (c % W - mx) ** 2 + (Math.floor(c / W) - my) ** 2;
+    if (d < bd) { bd = d; best = c; }
+  }
+  pLabel[p] = best;
+  nationProvs[pNation[p]].push(p);
+}
+
+function nearestCell(name, lon, lat) {
   const id = NAMES.indexOf(name);
   if (id < 0) return null;
   const cc = Math.floor(((lon + 180) / 360) * W);
@@ -50,53 +78,67 @@ function nearestOwned(owner, name, lon, lat) {
   for (let r = Math.max(0, rr - 8); r <= Math.min(H - 1, rr + 8); r++)
     for (let c = Math.max(0, cc - 8); c <= Math.min(W - 1, cc + 8); c++) {
       const i = r * W + c;
-      if (owner[i] !== id) continue;
-      const d = (r - rr) * (r - rr) + (c - cc) * (c - cc);
+      if (base[i] !== id || !prov[i]) continue;
+      const d = (r - rr) ** 2 + (c - cc) ** 2;
       if (d < bd) { bd = d; best = i; }
     }
   return best;
 }
 
-export function freshState(letters = []) {
+export function freshState(letters = [], difficulty = R.DEFAULT_DIFFICULTY) {
   return {
+    difficulty, nextRiotCheck: 0, nextEvent: 0, supplyUntil: 0,
     stage: 0, gameSeconds: 0, stageStart: 0, speed: 1, paused: false,
     letters: letters.slice(), over: null, victory: false,
     betrayed: false, betrayalShown: false, postWar: false, postWarShown: false,
     introDone: false, outroQueued: false,
     allianceAccepted: false, declineUntil: 0,
-    defeatedBy: {}, bots: {}, regenAcc: 0, log: [],
+    japanHostile: false, usaChinaTaken: 0, sovietHelpGiven: 0,
+    defeatedBy: {}, bots: {}, regenAcc: 0, helpNext: 0, log: [],
   };
 }
 
 export class Game {
-  constructor(S, owner, troops, capCell) {
+  constructor(S, pOwner, pTroops, capCell) {
     this.S = S;
-    this.owner = owner;
-    this.troops = troops;
-    this.capCell = capCell;
-    this.capSet = new Set(Object.values(capCell));
+    this.pOwner = pOwner;          // current owner (nation index) per province
+    this.pTroops = pTroops;        // troops per province
+    this.capCell = capCell;        // capital name -> cell
+    this.capIsProv = new Uint8Array(P);
+    for (const name in capCell) if (prov[capCell[name]]) this.capIsProv[prov[capCell[name]]] = 1;
+    this.capSet = new Set();
+    for (let p = 1; p < P; p++) if (this.capIsProv[p]) for (const c of pCells[p]) this.capSet.add(c);
+    // Cell mirrors, used by the renderer and UI. Written by sync().
+    this.owner = new Uint16Array(N);
+    this.troops = new Float32Array(N);
+    for (let c = 0; c < N; c++) this.owner[c] = base[c];
+    this.syncAll();
     this.queue = [];
     this.vn = null;
     this.checkAcc = 0;
   }
 
+  // Exposed for the renderer: province of each cell, and the cell that carries each province's number.
+  get prov() { return prov; }
+  get pLabel() { return pLabel; }
+  get P() { return P; }
+
   /* ---------- construction and saves ---------- */
 
-  static create(letters = []) {
-    const owner = decodeGrid(MAP.runs);
-    const troops = new Float32Array(N);
-    for (let c = 0; c < N; c++) {
-      const f = R.FACTION[NAMES[owner[c]]];
-      if (f && R.DEF_CAP[f]) troops[c] = Math.floor(R.DEF_CAP[f] / 2);
-    }
+  static create(letters = [], difficulty = R.DEFAULT_DIFFICULTY) {
+    const pOwner = Uint16Array.from(pNation);
+    const pTroops = new Float64Array(P);
     const capCell = {};
     for (const name in R.CAPITALS) {
       const [lon, lat] = R.CAPITALS[name];
-      const cell = nearestOwned(owner, name, lon, lat);
-      if (cell !== null) { capCell[name] = cell; }
+      const cell = nearestCell(name, lon, lat);
+      if (cell !== null) capCell[name] = cell;
     }
-    const g = new Game(freshState(letters), owner, troops, capCell);
-    for (const name in capCell) g.troops[capCell[name]] = Math.floor(g.capFor(capCell[name]) / 2);
+    const diff = R.DIFFICULTY[difficulty] ? difficulty : R.DEFAULT_DIFFICULTY;
+    const g = new Game(freshState(letters, diff), pOwner, pTroops, capCell);
+    for (let p = 1; p < P; p++) g.pTroops[p] = Math.floor(g.capForProv(p) / 2);
+    g.syncAll();
+    g.log(`Difficulty: ${R.DIFFICULTY[diff].label}.`);
     g.log("Campaign started. You play as China, 1938.");
     g.startStage(0);
     return g;
@@ -106,8 +148,8 @@ export class Game {
     return {
       v: SAVE_VERSION,
       S: { ...this.S },
-      ownerRuns: encodeGrid(this.owner),
-      troops: Array.from(this.troops, (v) => Math.round(v * 10) / 10),
+      pOwner: Array.from(this.pOwner),
+      pTroops: Array.from(this.pTroops, (v) => Math.round(v * 10) / 10),
       capCell: { ...this.capCell },
     };
   }
@@ -116,17 +158,15 @@ export class Game {
     if (!data || typeof data !== "object" || data.v !== SAVE_VERSION) {
       throw new Error("This save is from a different version of the game.");
     }
-    if (!Array.isArray(data.ownerRuns) || !Array.isArray(data.troops) || data.troops.length !== N) {
+    if (!Array.isArray(data.pOwner) || !Array.isArray(data.pTroops) || data.pOwner.length !== P || data.pTroops.length !== P) {
       throw new Error("This save does not match the map.");
     }
     const S = { ...freshState(), ...data.S };
+    if (!R.DIFFICULTY[S.difficulty]) S.difficulty = R.DEFAULT_DIFFICULTY;
     if (!Number.isInteger(S.stage) || S.stage < 0 || S.stage > LAST + 1) throw new Error("Bad stage in save.");
     if (!S.victory && S.stage > LAST) S.stage = LAST;
     if (!R.SPEEDS.includes(S.speed)) S.speed = 1;
-    const owner = decodeGrid(data.ownerRuns);
-    const troops = Float32Array.from(data.troops);
-    const capCell = data.capCell || {};
-    const g = new Game(S, owner, troops, capCell);
+    const g = new Game(S, Uint16Array.from(data.pOwner), Float64Array.from(data.pTroops), data.capCell || {});
     g.restoreQueues();
     return g;
   }
@@ -142,7 +182,27 @@ export class Game {
     this.openNext();
   }
 
-  /* ---------- state queries ---------- */
+  /* ---------- province helpers ---------- */
+
+  sync(p) {
+    const o = this.pOwner[p], t = this.pTroops[p];
+    for (const c of pCells[p]) { this.owner[c] = o; this.troops[c] = t; }
+  }
+  syncAll() {
+    for (let p = 1; p < P; p++) this.sync(p);
+  }
+  factionOfProv(p) {
+    if (!p) return null;
+    return R.FACTION[NAMES[this.pOwner[p]]] || "passive";
+  }
+  capForProv(p) {
+    if (!p) return 0;
+    const f = this.factionOfProv(p);
+    const b = f ? R.DEF_CAP[f] || 0 : 0;
+    return b ? b + (this.capIsProv[p] ? R.CAPITAL_BONUS : 0) : 0;
+  }
+
+  /* ---------- cell queries (the UI works in cells) ---------- */
 
   get running() {
     const S = this.S;
@@ -154,62 +214,97 @@ export class Game {
     if (this.S.log.length > 40) this.S.log.length = 40;
   }
   factionOf(c) {
-    const o = this.owner[c];
-    if (o === 0) return null;
-    return R.FACTION[NAMES[o]] || "passive";
+    const p = prov[c];
+    if (!p) return base[c] === 0 ? null : "passive";
+    return this.factionOfProv(p);
   }
-  nameOf(c) { return NAMES[this.owner[c]]; }
+  nameOf(c) {
+    const p = prov[c];
+    return NAMES[p ? this.pOwner[p] : base[c]];
+  }
   isCapital(c) { return this.capSet.has(c); }
-  // Regrowth cap for a province; 0 for passive and neutral land.
-  capFor(c) {
-    const f = this.factionOf(c);
-    const base = f ? R.DEF_CAP[f] || 0 : 0;
-    return base ? base + (this.capSet.has(c) ? R.CAPITAL_BONUS : 0) : 0;
-  }
+  capFor(c) { return this.capForProv(prov[c]); }
   countFaction(f) {
     let n = 0;
-    for (let c = 0; c < N; c++) if (this.factionOf(c) === f) n++;
+    for (let p = 1; p < P; p++) if (this.factionOfProv(p) === f) n++;
     return n;
   }
-  countName(name) {
+  // Provinces of a nation (by origin) and how many of them are now held by someone else.
+  nationTally(name) {
     const id = NAMES.indexOf(name);
-    if (id < 0) return 0;
+    const provs = nationProvs[id] || [];
+    const lost = provs.filter((p) => this.pOwner[p] !== id).length;
+    return { total: provs.length, lost, taken: lost };
+  }
+  europeLeft() {
     let n = 0;
-    for (let c = 0; c < N; c++) if (this.owner[c] === id) n++;
+    for (let p = 1; p < P; p++) {
+      if (!R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) continue;
+      const name = NAMES[this.pOwner[p]];
+      if (name !== "USSR" && R.FACTION[name] !== "china") n++;
+    }
     return n;
   }
   alliesTimeLeft() {
     return R.ALLY_TIME_LIMIT - (this.S.gameSeconds - this.S.stageStart);
   }
 
-  // Relations depend on the campaign stage.
+  /* ---------- relations ---------- */
+
+  // Relations depend on the stage and on whether Japan has been provoked.
   isEnemy(a, b) {
     if (!a || !b || a === b) return false;
     const S = this.S;
     const pair = (x, y) => (a === x && b === y) || (a === y && b === x);
     if (pair("china", "warlord")) return true;
     if (pair("china", "axis")) return true;
-    if (pair("axis", "allied") && S.stage >= 4) return true;
-    if (pair("axis", "usa") && S.stage >= 4) return true;
-    if (pair("china", "usa") && S.stage >= 5) return true;
+    if (pair("axis", "allied") && S.stage >= R.ALLIES_STAGE) return true;
+    if (pair("axis", "usa") && S.stage >= R.ALLIES_STAGE) return true;
+    if (pair("china", "usa") && S.stage >= R.USA_STAGE) return true;
     if (pair("china", "soviet") && S.betrayed) return true;
     return false;
   }
-  isCoastal(c) { return neighbours(c).some((n) => this.owner[n] === 0); }
-  canPlayerAttack(src, tgt) {
-    if (this.factionOf(src) !== "china") return false;
-    const ft = this.factionOf(tgt);
-    if (!ft) return false;
-    if (ft === "soviet" && this.S.gameSeconds < this.S.declineUntil) return false;
-    // Germany is the Allies' objective: China never attacks it.
-    if (NAMES[this.owner[tgt]] === "Germany") return false;
-    const reachable = neighbours(src).includes(tgt)
-      || (this.S.stage >= R.INVASION_STAGE && this.isCoastal(src));
-    return reachable && this.isEnemy("china", ft);
+
+  // Province-to-province hostility, used by the player and the bots.
+  isHostile(ps, pt) {
+    const S = this.S;
+    const aName = NAMES[this.pOwner[ps]], bName = NAMES[this.pOwner[pt]];
+    if (aName === bName) return false;
+    // Japan only fights once it has been provoked (the first China attack on Japan sets japanHostile).
+    if (aName === JAPAN && !S.japanHostile) return false;
+    if (bName === JAPAN && !S.japanHostile && this.factionOfProv(ps) !== "china") return false;
+    const a = this.factionOfProv(ps), b = this.factionOfProv(pt);
+    // Clear Europe: China is at war with every European province that is not its own or USSR land.
+    if (a === "china" && S.stage === R.EUROPE_STAGE && b !== "soviet" && b !== "china"
+      && R.EUROPE_NATIONS.includes(NAMES[pNation[pt]])) return true;
+    return this.isEnemy(a, b);
   }
+
+  canProvAttack(ps, pt) {
+    if (!ps || !pt || ps === pt) return false;
+    if (this.factionOfProv(ps) !== "china") return false;
+    const fb = this.factionOfProv(pt);
+    if (!fb || fb === "china") return false;
+    if (fb === "soviet" && this.S.gameSeconds < this.S.declineUntil) return false;
+    if (NAMES[this.pOwner[pt]] === "Germany") return false; // Germany is the Allies' objective
+    const reachable = pAdj[ps].has(pt) || (this.S.stage >= R.INVASION_STAGE && pCoast[ps] && pCoast[pt]);
+    return reachable && this.isHostile(ps, pt);
+  }
+  canPlayerAttack(src, tgt) { return this.canProvAttack(prov[src], prov[tgt]); }
+
+  // Provinces the player can attack from a cell's province (for highlights).
+  attackTargets(src) {
+    const ps = prov[src];
+    const out = [];
+    if (!ps) return out;
+    for (let p = 1; p < P; p++) if (this.canProvAttack(ps, p)) out.push(p);
+    return out;
+  }
+
   attackPreview(src, tgt) {
-    const send = Math.floor(this.troops[src] * R.ATTACK_FRACTION);
-    const defence = Math.floor(this.troops[tgt]);
+    const ps = prov[src], pt = prov[tgt];
+    const send = Math.floor(this.pTroops[ps] * R.ATTACK_FRACTION);
+    const defence = Math.floor(this.pTroops[pt]);
     return { send, defence, win: send > defence };
   }
 
@@ -217,123 +312,247 @@ export class Game {
     const S = this.S;
     switch (i) {
       case 0: return this.countFaction("warlord") === 0;
-      case 1: return S.defeatedBy["Empire of Japan"] === "china";
+      case 1: return S.defeatedBy[JAPAN] === "china";
       case 2: return S.allianceAccepted;
       case 3: return S.defeatedBy["Italy"] === "china";
       case 4: return ["allied", "usa"].includes(S.defeatedBy["Germany"]);
-      case 5: return S.defeatedBy["United States"] === "china";
-      case 6: return S.defeatedBy["USSR"] === "china";
+      case 5: return this.europeLeft() === 0;
+      case 6: return !!S.defeatedBy["United States"] && S.usaChinaTaken > 0;
+      case 7: return S.defeatedBy["USSR"] === "china";
     }
     return false;
   }
 
   progressText(i) {
     const S = this.S;
+    const tally = (name) => {
+      const t = this.nationTally(name);
+      const need = Math.ceil(R.SURRENDER_FRACTION * t.total);
+      return `${t.taken} of ${t.total} provinces taken (need ${need})`;
+    };
     switch (i) {
       case 0: return `Warlord provinces left: ${this.countFaction("warlord")}`;
-      case 1: return `Japanese provinces left: ${this.countName("Empire of Japan")}`;
+      case 1: return tally(JAPAN);
       case 2: return S.allianceAccepted ? "Alliance formed." : "Waiting for your answer.";
-      case 3: return `Italian provinces left: ${this.countName("Italy")}`;
+      case 3: return tally("Italy");
       case 4: return `Time left for the Allies: ${fmtTime(this.alliesTimeLeft())}`;
-      case 5: return `US provinces left: ${this.countName("United States")}`;
-      case 6: return `Soviet provinces left: ${this.countName("USSR")}`;
+      case 5: return `European provinces left: ${this.europeLeft()}`;
+      case 6: return `${tally("United States")} · your provinces: ${S.usaChinaTaken}`;
+      case 7: return tally("USSR");
     }
     return "";
   }
 
   /* ---------- combat ---------- */
 
-  defeat(prevId, conquerorId) {
-    const name = NAMES[prevId];
-    for (let c = 0; c < N; c++) if (this.owner[c] === prevId) this.owner[c] = conquerorId;
-    this.S.defeatedBy[name] = R.FACTION[NAMES[conquerorId]] || "passive";
-    this.log(`${name} has surrendered to ${NAMES[conquerorId]}.`);
-  }
-
-  attack(src, tgt) {
-    const send = Math.floor(this.troops[src] * R.ATTACK_FRACTION);
+  // Attack from province ps into pt. Returns false if nothing could be sent.
+  attackProv(ps, pt, fraction = R.ATTACK_FRACTION) {
+    const send = Math.floor(this.pTroops[ps] * fraction);
     if (send < 1) return false;
-    this.troops[src] -= send;
-    const defence = this.troops[tgt];
+    const S = this.S;
+    this.pTroops[ps] -= send;
+    this.sync(ps);
+    const defence = this.pTroops[pt];
+    const attackerName = NAMES[this.pOwner[ps]];
+    const attackerFaction = this.factionOfProv(ps);
     if (send > defence) {
-      const prev = this.owner[tgt];
-      this.owner[tgt] = this.owner[src];
-      this.troops[tgt] = send - defence;
-      if (this.capSet.has(tgt) && prev > 1) this.defeat(prev, this.owner[tgt]);
+      const prevOwner = this.pOwner[pt];
+      const origin = pNation[pt];
+      this.pOwner[pt] = this.pOwner[ps];
+      this.pTroops[pt] = send - defence;
+      this.sync(pt);
+      if (attackerFaction === "china") {
+        if (NAMES[prevOwner] === JAPAN || NAMES[origin] === JAPAN) S.japanHostile = true;
+        if (NAMES[origin] === "United States") S.usaChinaTaken++;
+      }
+      this.checkSurrender(origin, this.pOwner[pt]);
     } else {
-      this.troops[tgt] = defence - send;
+      this.pTroops[pt] = defence - send;
+      this.sync(pt);
     }
+    if (attackerName === JAPAN) S.japanHostile = true;
     return true;
   }
 
-  // Player click: returns the new selection (-1 for none).
-  // Selected province + enemy neighbour = attack. Selected province + own neighbour = move troops.
+  // A nation surrenders when SURRENDER_FRACTION of its provinces are held by others.
+  checkSurrender(origin, conquerorIdx) {
+    const name = NAMES[origin];
+    if (!R.SURRENDER_NATIONS.includes(name) || this.S.defeatedBy[name]) return;
+    const provs = nationProvs[origin];
+    const lost = provs.filter((p) => this.pOwner[p] !== origin).length;
+    if (lost < Math.ceil(R.SURRENDER_FRACTION * provs.length)) return;
+    // Everything the surrendering nation holds passes over, including provinces it captured from others.
+    for (let p = 1; p < P; p++) if (this.pOwner[p] === origin) { this.pOwner[p] = conquerorIdx; this.sync(p); }
+    this.S.defeatedBy[name] = R.FACTION[NAMES[conquerorIdx]] || "passive";
+    this.log(`${name} has surrendered to ${NAMES[conquerorIdx]}.`);
+  }
+
+  // Player click: returns the new selection cell (-1 for none).
+  // Selected province + hostile neighbour = attack. Selected + own neighbour = move troops.
   clickCell(c, sel) {
     if (this.vn || this.ended || c < 0) return sel;
     if (sel >= 0 && this.canPlayerAttack(sel, c)) {
-      this.attack(sel, c);
-      return this.troops[sel] >= R.PLAYER_MIN_TROOPS ? sel : -1;
+      this.attackProv(prov[sel], prov[c]);
+      return this.pTroops[prov[sel]] >= R.PLAYER_MIN_TROOPS ? sel : -1;
     }
-    if (sel >= 0 && sel !== c && this.canMove(sel, c)) {
+    if (sel >= 0 && prov[sel] !== prov[c] && this.canMove(sel, c)) {
       this.moveTroops(sel, c);
       return sel;
     }
-    if (this.factionOf(c) === "china" && this.troops[c] >= R.PLAYER_MIN_TROOPS) return c;
+    if (this.factionOf(c) === "china" && this.pTroops[prov[c]] >= R.PLAYER_MIN_TROOPS) return c;
     return -1;
   }
 
   // Troops can move between adjacent provinces of the same owner.
   canMove(src, dst) {
-    return this.factionOf(src) === "china" && this.owner[src] === this.owner[dst]
-      && neighbours(src).includes(dst) && this.troops[src] > 1 && this.capFor(dst) > this.troops[dst];
+    const ps = prov[src], pt = prov[dst];
+    return !!ps && !!pt && this.factionOfProv(ps) === "china" && this.pOwner[ps] === this.pOwner[pt]
+      && pAdj[ps].has(pt) && this.pTroops[ps] > 1 && this.capForProv(pt) > this.pTroops[pt];
   }
   moveTroops(src, dst) {
-    const room = this.capFor(dst) - this.troops[dst];
-    const moved = Math.min(this.troops[src] - 1, room);
+    const ps = prov[src], pt = prov[dst];
+    const room = this.capForProv(pt) - this.pTroops[pt];
+    const moved = Math.min(this.pTroops[ps] - 1, room);
     if (moved <= 0) return 0;
-    this.troops[src] -= moved;
-    this.troops[dst] += moved;
+    this.pTroops[ps] -= moved;
+    this.pTroops[pt] += moved;
+    this.sync(ps); this.sync(pt);
     return moved;
   }
 
+  difficulty() { return R.DIFFICULTY[this.S.difficulty] || R.DIFFICULTY[R.DEFAULT_DIFFICULTY]; }
+
   regen() {
-    for (let c = 0; c < N; c++) {
-      const cap = this.capFor(c);
-      if (cap && this.troops[c] < cap) this.troops[c] = Math.min(cap, this.troops[c] + R.REGEN_PER_SECOND);
+    const rate = R.REGEN_PER_SECOND * this.difficulty().regen * (this.S.gameSeconds < this.S.supplyUntil ? 0.5 : 1);
+    for (let p = 1; p < P; p++) {
+      const cap = this.capForProv(p);
+      if (cap && this.pTroops[p] < cap) this.pTroops[p] = Math.min(cap, this.pTroops[p] + rate);
     }
+    this.syncAll();
   }
 
-  /* ---------- bots ---------- */
+  /* ---------- bots and scripted campaign events ---------- */
+
+  isChinaCapitalProv(p) {
+    return this.capIsProv[p] && this.factionOfProv(p) === "china";
+  }
 
   botAct(fac) {
-    const preferName = this.S.stage === 4 && fac === "allied" ? "Germany" : null;
+    const S = this.S;
+    const preferName = S.stage === R.ALLIES_STAGE && fac === "allied" ? "Germany" : null;
     const pairs = [];
-    for (let c = 0; c < N; c++) {
-      if (this.factionOf(c) !== fac || this.troops[c] < R.BOT_MIN_TROOPS) continue;
-      for (const n of neighbours(c)) {
-        const fn = this.factionOf(n);
-        if (!fn || !this.isEnemy(fac, fn)) continue;
-        const preferred = preferName && NAMES[this.owner[n]] === preferName;
-        pairs.push([c, n, preferred ? 1 : 0]);
+    for (let p = 1; p < P; p++) {
+      if (this.factionOfProv(p) !== fac || this.pTroops[p] < R.BOT_MIN_TROOPS) continue;
+      for (const q of pAdj[p]) {
+        if (!this.isHostile(p, q)) continue;
+        if (fac === "soviet" && S.betrayed && this.isChinaCapitalProv(q)) continue;
+        // Bots only attack when the send can win, so they do not throw stacks away.
+        if (Math.floor(this.pTroops[p] * R.ATTACK_FRACTION) <= this.pTroops[q]) continue;
+        const preferred = preferName && NAMES[this.pOwner[q]] === preferName;
+        pairs.push([p, q, preferred ? 1 : 0]);
       }
     }
     if (pairs.length === 0) return;
-    const best = pairs.some((p) => p[2]) ? pairs.filter((p) => p[2]) : pairs;
+    const best = pairs.some((x) => x[2]) ? pairs.filter((x) => x[2]) : pairs;
     const [s, t] = best[Math.floor(Math.random() * best.length)];
-    this.attack(s, t);
+    this.attackProv(s, t);
   }
 
   runBots() {
     const S = this.S;
     for (const fac of Object.keys(R.BOT_INTERVAL)) {
-      if (fac === "usa" && S.stage < 4) continue;
-      if (fac === "soviet" && !S.betrayed) continue;
+      if (fac === "usa" && S.stage < R.ALLIES_STAGE) continue;
+      if (fac === "soviet" && !S.betrayed) continue;   // before betrayal the USSR acts only through the scripted help
+      const base = fac === "soviet" ? R.BETRAYAL_ATTACK_INTERVAL : R.BOT_INTERVAL[fac];
+      const interval = base * this.difficulty().bots;
       const due = S.bots[fac] ?? 0;
       if (S.gameSeconds >= due) {
         this.botAct(fac);
-        S.bots[fac] = S.gameSeconds + R.BOT_INTERVAL[fac] * (0.8 + Math.random() * 0.4);
+        S.bots[fac] = S.gameSeconds + interval * (0.8 + Math.random() * 0.4);
       }
     }
+  }
+
+  // USA stage: the USSR takes provinces from the USA, one every SOVIET_HELP_INTERVAL days, up to half.
+  sovietHelp() {
+    const S = this.S;
+    if (S.stage !== R.USA_STAGE || !S.introDone || S.gameSeconds < S.helpNext) return;
+    S.helpNext = S.gameSeconds + R.SOVIET_HELP_INTERVAL;
+    const usa = NAMES.indexOf("United States");
+    const total = nationProvs[usa].length;
+    if (S.sovietHelpGiven >= Math.floor(total * R.SOVIET_HELP_SHARE)) return;
+    const candidates = nationProvs[usa].filter((p) => this.pOwner[p] === usa);
+    if (!candidates.length) return;
+    const p = candidates[Math.floor(Math.random() * candidates.length)];
+    this.pOwner[p] = NAMES.indexOf("USSR");
+    this.sync(p);
+    S.sovietHelpGiven++;
+    this.log(`Soviet forces take ${NAMES[pNation[p]]} province from the USA.`);
+    this.checkSurrender(usa, this.pOwner[p]);
+  }
+
+  // Propaganda and riots. A weak China province may rebel into a warlord province;
+  // a weak enemy province next to China may defect to China.
+  rollRiotsAndPropaganda() {
+    const d = this.difficulty();
+    const S = this.S;
+    const warlord = NAMES.indexOf("Xinjiang");
+    const china = NAMES.indexOf("Chinese warlords");
+    if (Math.random() < d.riot && warlord > 0) {
+      const cands = [];
+      for (let p = 1; p < P; p++) if (this.factionOfProv(p) === "china" && !this.capIsProv[p] && this.pTroops[p] <= 2) cands.push(p);
+      if (cands.length) {
+        const p = cands[Math.floor(Math.random() * cands.length)];
+        this.pOwner[p] = warlord;
+        this.sync(p);
+        this.log("Riot: one of your provinces rises and falls to local warlords.");
+      }
+    }
+    if (Math.random() < d.propaganda) {
+      const cands = [];
+      for (let p = 1; p < P; p++) {
+        const f = this.factionOfProv(p);
+        if (!f || f === "china" || f === "passive" || this.pTroops[p] > 2 || this.capIsProv[p]) continue;
+        if (!this.isEnemy("china", f)) continue;
+        for (const q of pAdj[p]) if (this.factionOfProv(q) === "china") { cands.push(p); break; }
+      }
+      if (cands.length) {
+        const p = cands[Math.floor(Math.random() * cands.length)];
+        const origin = pNation[p];
+        this.pOwner[p] = china;
+        this.sync(p);
+        this.log(`Propaganda works: a ${NAMES[origin]} province defects to you.`);
+        this.checkSurrender(origin, china);
+      }
+    }
+  }
+
+  // Random events, weighted by difficulty.
+  rollEvent() {
+    const ev = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    const S = this.S;
+    const mine = [];
+    for (let p = 1; p < P; p++) if (this.factionOfProv(p) === "china") mine.push(p);
+    if (!mine.length) return;
+    const pick = () => mine[Math.floor(Math.random() * mine.length)];
+    switch (ev.id) {
+      case "famine":
+        for (const p of mine) this.pTroops[p] = Math.floor(this.pTroops[p] * 0.8);
+        break;
+      case "hero": {
+        const p = pick();
+        this.pTroops[p] += 6;
+        break;
+      }
+      case "supply":
+        S.supplyUntil = S.gameSeconds + R.SUPPLY_SHOCK_DAYS;
+        break;
+      case "aid":
+        for (let i = 0; i < 3; i++) this.pTroops[pick()] += 4;
+        break;
+    }
+    this.syncAll();
+    this.log(`${ev.title}. ${ev.text}`);
   }
 
   /* ---------- time and stage flow ---------- */
@@ -346,6 +565,15 @@ export class Game {
     S.regenAcc += gained;
     while (S.regenAcc >= 1) { S.regenAcc -= 1; this.regen(); }
     this.runBots();
+    this.sovietHelp();
+    if (S.gameSeconds >= S.nextRiotCheck) {
+      S.nextRiotCheck = S.gameSeconds + R.RIOT_CHECK_DAYS;
+      if (S.stage >= 1) this.rollRiotsAndPropaganda();
+    }
+    if (S.gameSeconds >= S.nextEvent) {
+      S.nextEvent = S.gameSeconds + R.EVENT_INTERVAL_DAYS / this.difficulty().events;
+      if (S.stage >= 1) this.rollEvent();
+    }
     this.checkAcc += dt;
     if (this.checkAcc >= 0.25) {
       this.checkAcc = 0;
@@ -361,7 +589,7 @@ export class Game {
       this.completeStage();
       return;
     }
-    if (S.stage === 4 && S.introDone && this.alliesTimeLeft() <= 0) {
+    if (S.stage === R.ALLIES_STAGE && S.introDone && this.alliesTimeLeft() <= 0) {
       return this.failGame("The Allies did not take Berlin in time.");
     }
     if (this.countFaction("china") === 0) return this.failGame("China has fallen.");
@@ -408,9 +636,12 @@ export class Game {
   applyPostWar() {
     const target = NAMES.indexOf("USSR");
     let moved = 0;
-    for (let c = 0; c < N; c++) {
-      if (R.POST_WAR_EASTERN.includes(NAMES[this.owner[c]])) { this.owner[c] = target; moved++; }
+    for (let p = 1; p < P; p++) {
+      if (R.POST_WAR_EASTERN.includes(NAMES[pNation[p]]) && this.pOwner[p] !== target) {
+        this.pOwner[p] = target; moved++;
+      }
     }
+    this.syncAll();
     this.S.postWar = true;
     this.log(`Post-WW2 borders: Eastern Europe (${moved} provinces) passes to the USSR.`);
   }

@@ -1,10 +1,11 @@
-// Map renderer: draws the 180 x 90 province grid on a canvas with zoom and pan.
+// Map renderer: draws the 180 x 90 cell grid on a canvas with zoom and pan.
+// Combat is per province, so the selection, targets and troop numbers are per province too.
 import * as R from "./rules.js";
-import { W, H, N, NAMES, neighbours } from "./game.js";
+import { W, H, N, NAMES } from "./game.js";
 
-const MIN_NUMBER_ZOOM = 18;   // css px per province before troop numbers appear
+const MIN_NUMBER_ZOOM = 18;   // css px per cell before troop numbers appear
 const MAX_NUMBER_CELLS = 6000;
-const MAX_SCALE = 40;         // css px per province at the closest zoom
+const MAX_SCALE = 40;         // css px per cell at the closest zoom
 
 export class Renderer {
   constructor(canvas) {
@@ -67,7 +68,7 @@ export class Renderer {
     this.clamp();
   }
 
-  // Scroll so a province is on screen.
+  // Scroll so a cell is on screen.
   reveal(c) {
     const col = c % W, row = Math.floor(c / W);
     const x = this.ox + col * this.s, y = this.oy + row * this.s;
@@ -113,23 +114,32 @@ export class Renderer {
 
   /* ---------- draw ---------- */
 
-  // opts: { sel, kcell, invasionTargets: Set }
+  // opts: { sel, kcell }. sel is a cell; its whole province is highlighted.
   draw(g, opts = {}) {
     const pal = R.FACTION_COLOR[this.palette] || R.FACTION_COLOR.standard;
     const { sel = -1, kcell = -1 } = opts;
-    const targets = new Set();
-    if (sel >= 0) {
-      for (const n of neighbours(sel)) if (g.canPlayerAttack(sel, n)) targets.add(n);
-      for (const cap of Object.values(g.capCell)) if (g.canPlayerAttack(sel, cap)) targets.add(cap);
+    const prov = g.prov;
+    const selP = sel >= 0 ? prov[sel] : 0;
+
+    // Provinces the selected one can attack this turn.
+    const targetP = new Uint8Array(g.P);
+    if (selP) {
+      for (let p = 1; p < g.P; p++) if (g.canProvAttack(selP, p)) targetP[p] = 1;
     }
 
-    // 1. Province colours into the offscreen buffer.
+    // 1. Province colours, with borders, into the offscreen buffer.
     const data = this.img.data;
     for (let c = 0; c < N; c++) {
+      const p = prov[c];
       let [r, gr, b] = this.cellRGB(g, c, pal);
-      if (c === sel) { r = 255; gr = 240; b = 200; }
-      else if (targets.has(c)) { r = Math.min(255, r + 90); gr *= 0.55; b *= 0.55; }
+      if (p && selP === p) { r = 255; gr = 240; b = 200; }
+      else if (p && targetP[p]) { r = Math.min(255, r + 90); gr *= 0.55; b *= 0.55; }
       else if (g.capSet.has(c)) { r = Math.min(255, r + 25); gr = Math.min(255, gr + 25); b = Math.min(255, b + 25); }
+      if (p) {
+        const col = c % W, row = (c - col) / W;
+        const edge = (col < W - 1 && prov[c + 1] !== p) || (row < H - 1 && prov[c + W] !== p);
+        if (edge) { r *= 0.45; gr *= 0.45; b *= 0.45; }
+      }
       const i = c * 4;
       data[i] = r; data[i + 1] = gr; data[i + 2] = b; data[i + 3] = 255;
     }
@@ -144,17 +154,12 @@ export class Renderer {
     ctx.setTransform(k, 0, 0, k, this.ox * this.dpr, this.oy * this.dpr);
     ctx.drawImage(this.buf, 0, 0);
 
-    // 3. Overlays in province units.
-    const line = 2 / this.s; // two css px
-    ctx.lineWidth = line;
+    // 3. Overlays in cell units.
+    ctx.lineWidth = 2 / this.s;
     ctx.strokeStyle = "#c9a24a";
     for (const cap of Object.values(g.capCell)) {
       const x = cap % W, y = Math.floor(cap / W);
       ctx.strokeRect(x + 0.1, y + 0.1, 0.8, 0.8);
-    }
-    if (sel >= 0) {
-      ctx.strokeStyle = "#f7f3e3";
-      ctx.strokeRect((sel % W) + 0.05, Math.floor(sel / W) + 0.05, 0.9, 0.9);
     }
     if (kcell >= 0) {
       ctx.strokeStyle = "#e6e1cc";
@@ -163,7 +168,7 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
-    // 4. Troop numbers, when zoomed in enough.
+    // 4. Troop numbers: one per province, at its label cell, when zoomed in enough.
     if (this.showNumbers && this.s >= MIN_NUMBER_ZOOM) this.drawNumbers(g);
   }
 
@@ -180,13 +185,16 @@ export class Renderer {
     ctx.lineWidth = 0.1;
     ctx.strokeStyle = "rgba(0,0,0,0.75)";
     ctx.fillStyle = "#f7f3e3";
-    for (let r = r0; r < r1; r++)
-      for (let col = c0; col < c1; col++) {
-        const c = r * W + col;
-        if (!g.capFor(c)) continue;
-        const t = String(Math.floor(g.troops[c]));
-        ctx.strokeText(t, col + 0.5, r + 0.55);
-        ctx.fillText(t, col + 0.5, r + 0.55);
-      }
+    const labels = g.pLabel;
+    for (let p = 1; p < g.P; p++) {
+      const c = labels[p];
+      if (c < 0) continue;
+      const col = c % W, row = (c - col) / W;
+      if (col < c0 || col >= c1 || row < r0 || row >= r1) continue;
+      if (!g.capForProv(p)) continue;
+      const t = String(Math.floor(g.pTroops[p]));
+      ctx.strokeText(t, col + 0.5, row + 0.55);
+      ctx.fillText(t, col + 0.5, row + 0.55);
+    }
   }
 }
