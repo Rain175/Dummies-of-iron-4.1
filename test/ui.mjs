@@ -41,10 +41,27 @@ await page.click("[data-act=speed][data-v='1']");
 
 // real click attack: select a China province next to a warlord, then click the warlord
 const target = await page.evaluate(() => {
-  const g = __dummies.game, W = __dummies.W, N = __dummies.N;
+  const g = __dummies.game, W = __dummies.W, H = __dummies.H, N = __dummies.N, ui = __dummies.ui, R = ui.r;
+  const cv = ui.canvas;
+  // Centre the view on a cell at a zoom where neighbours are easy to hit, then check the click would land on the map.
+  const hit = (c) => {
+    const rect = cv.getBoundingClientRect();
+    const x = rect.left + R.ox + ((c % W) + 0.5) * R.s, y = rect.top + R.oy + (Math.floor(c / W) + 0.5) * R.s;
+    return document.elementFromPoint(x, y) === cv;
+  };
+  const centre = (c) => {
+    R.s = Math.max(R.minS, 16);
+    R.ox = cv.clientWidth / 2 - ((c % W) + 0.5) * R.s;
+    R.oy = cv.clientHeight / 2 - (Math.floor(c / W) + 0.5) * R.s;
+    R.clamp();
+  };
   for (let c = 0; c < N; c++) {
     if (g.factionOf(c) !== "china" || g.troops[c] < 2) continue;
-    for (const n of [c - 1, c + 1, c - W, c + W]) if (n >= 0 && n < N && g.factionOf(n) === "warlord") return { c, n };
+    for (const n of [c - 1, c + 1, c - W, c + W]) {
+      if (!(n >= 0 && n < N && g.factionOf(n) === "warlord")) continue;
+      centre(c);
+      if (hit(c) && hit(n)) return { c, n };
+    }
   }
   return null;
 });
@@ -115,7 +132,7 @@ const result = await page.evaluate(async () => {
     if (guard % 20 === 0) ui.frame();
     marks[game.S.stage] ??= Math.round(game.S.gameSeconds);
   }
-  return { victory: game.S.victory, over: game.S.over, days: Math.round(game.S.gameSeconds), marks, letters: game.S.letters.length };
+  return { victory: game.S.victory, over: game.S.over, days: Math.round(game.S.gameSeconds), marks, letters: game.S.letters.length, dbg: { paused: game.S.paused, pending: game.S.pending.length, vn: !!game.vn, queue: game.queue.length, speed: game.S.speed, stage: game.S.stage, chinaTroops: [...Array(game.P).keys()].filter(p=>p&&game.factionOfProv(p)==='china').reduce((a,p)=>a+Math.round(game.pTroops[p]),0) } };
 });
 console.log("campaign:", JSON.stringify(result));
 ok(result.victory, "campaign reaches victory through the UI");

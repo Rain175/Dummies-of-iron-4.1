@@ -11,60 +11,53 @@
 <body>
 <div class="wrap">
 
-  <header class="top">
-    <div>
-      <h1>Dummies of Iron 4</h1>
-      <div class="sub">Playable test. Placeholder text and art. You play as China, 1938.</div>
-    </div>
-    <div class="clock">
-      <span id="date">1938-01-01</span>
-      <small id="days-left"></small>
-    </div>
-  </header>
+  <section id="mission">
+    <canvas id="map" tabindex="0" role="img" aria-label="Map of 1938 territories. Click a province you hold, then an enemy next to it. Arrow keys move the cursor when the map has focus."></canvas>
 
-  <nav class="toolbar panel" aria-label="Game controls">
-    <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1x</button>
-    <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2x</button>
-    <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4x</button>
-    <button type="button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
-    <button type="button" data-act="clear" title="Clear selection (Esc)">Clear selection</button>
-    <span class="status" id="status" aria-live="polite">Running</span>
-    <span class="toolbar-right">
-      <button type="button" data-act="open" data-v="save">Save</button>
-      <button type="button" data-act="open" data-v="settings">Settings</button>
-      <button type="button" data-act="open" data-v="help">Help</button>
-    </span>
-  </nav>
-
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" data-act="tab" data-v="mission" aria-selected="true">Campaign</button>
-    <button type="button" role="tab" data-act="tab" data-v="gallery" aria-selected="false" id="tab-gallery" hidden>Letters <span id="letter-count"></span></button>
-  </div>
-
-  <main>
-    <section id="mission">
-      <section class="panel mapcard">
-        <div class="mapwrap">
-          <canvas id="map" tabindex="0" role="img" aria-label="Map of 1938 territories. Click a province you hold, then an enemy next to it. Arrow keys move the cursor when the map has focus."></canvas>
-          <div class="zoombar" role="group" aria-label="Map zoom">
-            <button type="button" data-act="zoom-in" title="Zoom in (+)">+</button>
-            <button type="button" data-act="zoom-out" title="Zoom out (-)">&minus;</button>
-            <button type="button" data-act="fit" title="Fit the whole map (0)">Fit</button>
-          </div>
-        </div>
-        <div class="hover" id="hover" aria-live="polite"></div>
-        <div class="legend" id="legend"></div>
-      </section>
-      <div class="grid2">
-        <section class="panel" id="objective-panel"></section>
-        <aside class="panel" id="side-panel"></aside>
+    <header class="hud hud-top">
+      <div class="brand">
+        <h1>Dummies of Iron 4</h1>
+        <div class="clock"><span id="date">1938-01-01</span> <small id="days-left"></small></div>
       </div>
-    </section>
+      <nav class="toolbar" aria-label="Game controls">
+        <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1x</button>
+        <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2x</button>
+        <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4x</button>
+        <button type="button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
+        <button type="button" data-act="clear" title="Clear selection (Esc)">Clear</button>
+        <span class="status" id="status" aria-live="polite">Running</span>
+        <button type="button" class="phone-only" data-act="panels" aria-pressed="false">Stages &amp; log</button>
+      </nav>
+      <nav class="tabs" role="tablist">
+        <button type="button" role="tab" data-act="tab" data-v="mission" aria-selected="true">Campaign</button>
+        <button type="button" role="tab" data-act="tab" data-v="gallery" aria-selected="false" id="tab-gallery" hidden>Letters <span id="letter-count"></span></button>
+      </nav>
+      <span class="toolbar-right">
+        <button type="button" data-act="open" data-v="save">Save</button>
+        <button type="button" data-act="open" data-v="settings">Settings</button>
+        <button type="button" data-act="open" data-v="help">Help</button>
+      </span>
+    </header>
 
-    <section id="gallery" hidden>
-      <section class="panel" id="letters"></section>
-    </section>
-  </main>
+    <div class="zoombar" role="group" aria-label="Map zoom">
+      <button type="button" data-act="zoom-in" title="Zoom in (+)">+</button>
+      <button type="button" data-act="zoom-out" title="Zoom out (-)">&minus;</button>
+      <button type="button" data-act="fit" title="Fit the whole map (0)">Fit</button>
+    </div>
+
+    <aside class="hud hud-stats panel" id="stats" aria-label="Statistics"></aside>
+    <aside class="hud hud-objective panel" id="objective-panel"></aside>
+    <aside class="hud hud-side panel" id="side-panel"></aside>
+    <div class="hover" id="hover" aria-live="polite"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section id="gallery" hidden>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-act="tab" data-v="mission" aria-selected="false">Back to campaign</button>
+    </nav>
+    <section class="panel" id="letters"></section>
+  </section>
 </div>
 
 <!-- Visual novel: opens automatically at stage start and on events. Click, Space or Enter advances. Esc skips. -->

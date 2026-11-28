@@ -226,6 +226,8 @@ export class UI {
       case "accept": g.accept(); break;
       case "decline": g.decline(); break;
       case "clear": this.sel = -1; break;
+      case "autodist": g.autoDistribute(); this.statDay = -1; break;
+      case "panels": { const m = $("mission"); m.classList.toggle("show-side"); el.setAttribute("aria-pressed", String(m.classList.contains("show-side"))); break; }
       case "letter": return this.openLetter(Number(v));
       case "vn-skip": g.vnSkip(); break;
       case "open": return this.openOverlay(v);
@@ -357,8 +359,31 @@ export class UI {
     $("mission").hidden = this.tab !== "mission";
     $("gallery").hidden = this.tab !== "gallery";
     $("date").textContent = fmtDate(S.gameSeconds);
+    const day = Math.floor(S.gameSeconds);
+    if (day !== this.statDay) { this.statDay = day; this.renderStats(); }
     const days = Math.floor(S.gameSeconds);
     $("days-left").textContent = `Day ${num(days)} of ${num(R.DEADLINE_DAYS)} · ${num(Math.max(0, R.DEADLINE_DAYS - days))} days left`;
+  }
+
+  renderStats() {
+    const g = this.g, S = g.S;
+    const st = g.factionStats();
+    const rows = [["china", "You (China)"], ["warlord", "Warlords"], ["axis", "Axis"], ["allied", "Allies"], ["usa", "USA"], ["soviet", "USSR"], ["passive", "Neutral"]];
+    const level = R.DIFFICULTY[S.difficulty] || R.DIFFICULTY[R.DEFAULT_DIFFICULTY];
+    const levelIdx = Object.keys(R.DIFFICULTY).indexOf(S.difficulty);
+    const mine = st.china ? st.china.troops : 0;
+    const enemy = rows.slice(1, 6).reduce((a, [f]) => a + (st[f] ? st[f].troops : 0), 0);
+    const share = mine + enemy > 0 ? mine / (mine + enemy) : 0;
+    const body = rows.filter(([f]) => st[f]).map(([f, label]) => `<tr><td>${esc(label)}</td><td>${num(st[f].provinces)}</td><td>${num(Math.round(st[f].troops))}</td></tr>`).join("");
+    $("stats").innerHTML = `<div class="panel-h"><span>Statistics</span><span class="tag ${S.difficulty === "nightmare" ? "alert" : "brass"}">${esc(level.label)}</span></div>
+      <div class="panel-b">
+        <div class="meter" role="img" aria-label="Difficulty ${esc(level.label)}">${[0, 1, 2, 3].map((i) => `<i class="${i <= levelIdx ? "on" : ""}"></i>`).join("")}</div>
+        <table class="stats"><thead><tr><th>Faction</th><th>Provinces</th><th>Troops</th></tr></thead><tbody>${body}</tbody></table>
+        <div class="balance"><span>Your share of troops on the map</span>
+          <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"><i style="width:${(share * 100).toFixed(1)}%"></i></div>
+        </div>
+        <div class="row"><button type="button" data-act="autodist" title="Move spare troops from the rear toward the front">Distribute troops to the front</button></div>
+      </div>`;
   }
 
   renderSide() {

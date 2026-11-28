@@ -193,3 +193,76 @@ h3 { font-family: var(--f-display); font-size: 18px; margin: 14px 0 4px; text-tr
   .vn-box { padding: 20px 6% 20px; }
 }
 .vn-scene .slot { top: 52px; }
+
+/* ---- Full-screen campaign map: the map fills the window, the panels float over it ---- */
+#mission:not([hidden]) { position: fixed; inset: 0; z-index: 2; background: #0d1010; overflow: hidden; }
+#mission #map {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  border: 0; border-radius: 0; touch-action: none;
+}
+#mission .hud { position: absolute; z-index: 5; background: rgba(28, 33, 26, .9); backdrop-filter: blur(3px); }
+#mission .hud-top {
+  top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(14,18,14,.95), rgba(14,18,14,.7)); border: 0; border-bottom: 1px solid var(--line);
+}
+#mission .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+#mission .brand h1 { font-size: 20px; }
+#mission .clock { font-family: var(--f-mono); font-size: 13px; color: var(--brass, #c9a24a); }
+#mission .clock small { color: var(--ink-dim); font-size: 11px; }
+#mission .hud-top .toolbar { padding: 0; }
+#mission .hud-top .tabs { padding: 0; }
+#mission .hud-top .toolbar-right { margin-left: auto; }
+#mission .status { font-size: 12px; color: var(--ink-dim); align-self: center; }
+#mission .zoombar { top: auto; bottom: 14px; right: max(12px, env(safe-area-inset-right, 0px)); }
+#mission .hud-stats {
+  top: 112px; left: max(12px, env(safe-area-inset-left, 0px)); width: min(300px, 30vw);
+  max-height: calc(100% - 300px); overflow: auto;
+}
+#mission .hud-objective {
+  left: max(12px, env(safe-area-inset-left, 0px)); bottom: 14px; width: min(300px, 30vw); max-height: 34%; overflow: auto;
+}
+#mission .hud-side {
+  top: 112px; right: max(12px, env(safe-area-inset-right, 0px)); width: min(300px, 28vw);
+  bottom: 64px; overflow: auto;
+}
+#mission .hover {
+  position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 14px;
+  background: rgba(28,33,26,.9); border: 1px solid var(--line); max-width: min(520px, 42vw);
+  padding: 6px 10px; min-height: 0;
+}
+#mission .legend {
+  position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: 56px;
+  background: rgba(28,33,26,.85); padding: 4px 10px; white-space: nowrap; max-width: calc(100% - 24px);
+  overflow: hidden; text-overflow: ellipsis;
+}
+#mission .meter { display: flex; gap: 4px; margin-bottom: 8px; }
+#mission .meter i { flex: 1; height: 8px; background: #2c3329; border: 1px solid var(--line); }
+#mission .meter i.on { background: var(--brass, #c9a24a); }
+#mission .stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+#mission .stats th, #mission .stats td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #2c3329; }
+#mission .stats th { font-weight: 500; color: var(--ink-dim); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+#mission .stats td:not(:first-child), #mission .stats th:not(:first-child) { text-align: right; font-family: var(--f-mono); }
+#mission .balance { margin-top: 10px; font-size: 12px; color: var(--ink-dim); }
+#mission .balance .bar { height: 8px; background: #2c3329; border: 1px solid var(--line); margin-top: 4px; }
+#mission .balance .bar i { display: block; height: 100%; background: var(--brass, #c9a24a); }
+
+/* Gallery is an ordinary page again */
+#gallery { max-width: 1040px; margin: 0 auto; padding: 12px 16px; }
+
+/* Phones: statistics along the bottom; stages and log open from a button; hover text sits under the top bar */
+.phone-only { display: none; }
+@media (max-width: 760px) {
+  #mission .brand h1 { font-size: 16px; }
+  #mission .hud-top .toolbar-right { margin-left: 0; }
+  #mission .hud-top .tabs { width: 100%; }
+  .phone-only { display: inline-block; }
+  #mission .hud-stats { top: auto; bottom: 14px; left: 8px; right: 8px; width: auto; max-height: 42%; }
+  #mission .hud-side { display: none; top: 150px; bottom: auto; left: 8px; right: 8px; width: auto; max-height: 50%; }
+  #mission.show-side .hud-side { display: block; }
+  #mission .hud-objective { display: none; }
+  #mission .legend { display: none; }
+  #mission .hover { top: 128px; bottom: auto; left: 8px; right: 8px; transform: none; max-width: none; }
+  #mission .zoombar { bottom: auto; top: 128px; }
+  #mission .hud-stats .panel-b { max-height: none; }
+}

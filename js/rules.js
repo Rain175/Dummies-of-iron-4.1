@@ -12,7 +12,7 @@ export const ALLY_TIME_LIMIT = 1200;        // Stage 5: Allies must take Berlin 
 // Troops and combat
 // Defence cap per faction: the most troops a province regrows to. Passive nations have none.
 // Attackers must out-number the defender, so caps sit below what a full stack can send.
-export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 9 };
+export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 13 };  // USSR buffed: 9 -> 13
 export const CAPITAL_BONUS = 2;             // extra cap for a capital province
 export const REGEN_PER_SECOND = 0.25;
 export const ATTACK_FRACTION = 0.9;         // share of the attacking stack that is sent
@@ -21,7 +21,7 @@ export const PLAYER_MIN_TROOPS = 2;         // minimum stack to select or attack
 export const BOT_MIN_TROOPS = 6;            // bots only attack from stacks this big
 
 export const BOT_INTERVAL = { warlord: 1.6, axis: 3, allied: 1.6, usa: 4, soviet: 5 };
-export const BETRAYAL_ATTACK_INTERVAL = 20; // game days between Soviet betrayal attacks (slow, no capitals)
+export const BETRAYAL_ATTACK_INTERVAL = 12; // game days between Soviet betrayal attacks (slow, no capitals)
 
 // Stage indices (see content.js)
 export const ALLIES_STAGE = 4;              // Allies take Germany; China never attacks Germany

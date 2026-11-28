@@ -659,6 +659,77 @@ export class Game {
     this.log(`${ev.title}. ${ev.text}`);
   }
 
+  // Provinces and troops per faction, for the statistics panel.
+  factionStats() {
+    const out = {};
+    for (let p = 1; p < P; p++) {
+      const f = this.factionOfProv(p) || "passive";
+      if (!out[f]) out[f] = { provinces: 0, troops: 0 };
+      out[f].provinces++;
+      out[f].troops += this.pTroops[p];
+    }
+    return out;
+  }
+
+  // Move spare troops from the rear toward the front: one step per press. Front provinces keep their troops.
+  autoDistribute() {
+    const front = (p) => { for (const q of pAdj[p]) if (this.isHostile(p, q)) return true; return false; };
+    const dist = new Int32Array(P).fill(-1);
+    const queue = [];
+    for (let p = 1; p < P; p++) {
+      if (this.factionOfProv(p) === "china" && front(p)) { dist[p] = 0; queue.push(p); }
+    }
+    for (let h = 0; h < queue.length; h++) {
+      const p = queue[h];
+      for (const n of pAdj[p]) {
+        if (dist[n] < 0 && this.factionOfProv(n) === "china") { dist[n] = dist[p] + 1; queue.push(n); }
+      }
+    }
+    let moved = 0;
+    for (let p = 1; p < P; p++) {
+      if (dist[p] <= 0 || this.pTroops[p] <= 2) continue;
+      let hop = -1;
+      for (const n of pAdj[p]) {
+        if (dist[n] === dist[p] - 1 && this.factionOfProv(n) === "china") { hop = n; break; }
+      }
+      if (hop < 0) continue;
+      const amount = Math.min(this.capForProv(hop) - this.pTroops[hop], this.pTroops[p] - 1);
+      if (amount < 1) continue;
+      this.pTroops[p] -= amount;
+      this.pTroops[hop] += amount;
+      moved += amount;
+    }
+    // Second step: border provinces that face little enemy strength pass spare troops to a neighbour facing more.
+    const threat = (p) => {
+      let t = 0;
+      for (const q of pAdj[p]) if (this.isHostile(p, q)) t += this.pTroops[q];
+      return t;
+    };
+    for (let p = 1; p < P; p++) {
+      if (this.factionOfProv(p) !== "china" || this.pTroops[p] <= 2) continue;
+      const tp = threat(p);
+      let best = -1, bt = tp;
+      for (const n of pAdj[p]) {
+        if (this.factionOfProv(n) !== "china" || this.capForProv(n) - this.pTroops[n] < 1) continue;
+        const tn = threat(n);
+        if (tn > bt) { bt = tn; best = n; }
+      }
+      if (best < 0) continue;
+      const amount = Math.min(this.capForProv(best) - this.pTroops[best], this.pTroops[p] - 1);
+      if (amount < 1) continue;
+      this.pTroops[p] -= amount;
+      this.pTroops[best] += amount;
+      moved += amount;
+    }
+    if (moved > 0) {
+      this.syncAll();
+      this.log(`Troops moved toward the front (${Math.round(moved)} troops).`);
+    } else {
+      this.log("No spare troops to move toward the front.");
+    }
+    return moved;
+  }
+
   /* ---------- time and stage flow ---------- */
 
   step(dt) {
