@@ -12,9 +12,16 @@
 <div class="wrap">
 
   <header class="top">
-    <div>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">D/I</span>
+      <div>
       <h1>Dummies of Iron 4</h1>
-      <div class="sub">Playable test. Placeholder text and art. You play as China, 1938.</div>
+      <div class="sub">1938 · Chinese campaign</div>
+      </div>
+    </div>
+    <div class="metrics" aria-label="Campaign forces">
+      <span><b id="territory-count">0</b><small>Territories</small></span>
+      <span><b id="army-count">0</b><small>Army</small></span>
     </div>
     <div class="clock">
       <span id="date">1938-01-01</span>
@@ -23,16 +30,17 @@
   </header>
 
   <nav class="toolbar panel" aria-label="Game controls">
-    <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1x</button>
-    <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2x</button>
-    <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4x</button>
-    <button type="button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
-    <button type="button" data-act="clear" title="Clear selection (Esc)">Clear selection</button>
+    <span class="control-label">TIME</span>
+    <button type="button" data-act="speed" data-v="1" aria-pressed="true" title="Speed 1x (key 1)">1×</button>
+    <button type="button" data-act="speed" data-v="2" aria-pressed="false" title="Speed 2x (key 2)">2×</button>
+    <button type="button" data-act="speed" data-v="4" aria-pressed="false" title="Speed 4x (key 4)">4×</button>
+    <button type="button" class="pause-button" id="btn-pause" data-act="pause" aria-pressed="false" title="Pause (P or Space)">Pause</button>
     <span class="status" id="status" aria-live="polite">Running</span>
     <span class="toolbar-right">
       <button type="button" data-act="open" data-v="save">Save</button>
       <button type="button" data-act="open" data-v="settings">Settings</button>
       <button type="button" data-act="open" data-v="help">Help</button>
+      <button type="button" id="btn-clear" data-act="clear" title="Clear selection or cancel the attack order (Esc)">Clear</button>
     </span>
   </nav>
 
@@ -45,19 +53,28 @@
     <section id="mission">
       <section class="panel mapcard">
         <div class="mapwrap">
-          <canvas id="map" tabindex="0" role="img" aria-label="Map of 1938 territories. Click a province you hold, then an enemy next to it. Arrow keys move the cursor when the map has focus."></canvas>
+          <canvas id="map" tabindex="0" role="img" aria-label="Detailed 1938 world map. Click a hostile country to order an automatic attack; troops travel to the front before each battle. Arrow keys move the cursor when the map has focus."></canvas>
+          <div class="map-kicker"><span>STRATEGIC MAP</span><span>WORLD · 1938</span></div>
           <div class="zoombar" role="group" aria-label="Map zoom">
             <button type="button" data-act="zoom-in" title="Zoom in (+)">+</button>
             <button type="button" data-act="zoom-out" title="Zoom out (-)">&minus;</button>
             <button type="button" data-act="fit" title="Fit the whole map (0)">Fit</button>
           </div>
         </div>
-        <div class="hover" id="hover" aria-live="polite"></div>
-        <div class="legend" id="legend"></div>
+        <div class="map-hud">
+          <div class="attack-order" id="attack-order" aria-live="polite" hidden></div>
+          <div class="hover" id="hover" aria-live="polite"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="deployment-control">
+          <div class="deployment-heading"><label for="attack-strength">Attack strength</label><output id="attack-value" for="attack-strength">10%</output></div>
+          <input id="attack-strength" type="range" min="10" max="100" step="5" value="10" aria-label="Percentage of national army committed to an attack">
+          <small>National army committed per battle</small>
+        </div>
       </section>
       <div class="grid2">
         <section class="panel" id="objective-panel"></section>
-        <aside class="panel" id="side-panel"></aside>
+        <aside id="side-panel" aria-label="Campaign panels"></aside>
       </div>
     </section>
 
@@ -95,9 +112,9 @@
     <div class="panel-h"><span id="settings-title">Settings</span><button type="button" data-act="close">Close</button></div>
     <div class="panel-b">
       <label class="check"><input type="checkbox" data-setting="colourBlind" data-autofocus> Colour-blind palette (Okabe-Ito)</label>
-      <label class="check"><input type="checkbox" data-setting="reduceMotion"> Reduce motion (no blinking cue)</label>
+      <label class="check"><input type="checkbox" data-setting="reduceMotion"> Reduce motion (disable border and combat animations)</label>
       <label class="check"><input type="checkbox" data-setting="largeText"> Larger text</label>
-      <label class="check"><input type="checkbox" data-setting="numbers"> Show troop numbers when zoomed in</label>
+      <label class="check"><input type="checkbox" data-setting="numbers"> Show national army totals on the map</label>
       <p class="note">Settings are saved in this browser.</p>
     </div>
   </div>
@@ -109,14 +126,19 @@
     <div class="panel-h"><span id="help-title">Help</span><button type="button" data-act="close">Close</button></div>
     <div class="panel-b help">
       <h3>The campaign</h3>
-      <p>You play China from 1938. Each stage has an objective. Finishing one unlocks its letter. Losing a stage, or running past the 1970 deadline, ends the game and you start again.</p>
+      <p>You play China from 1938. Each stage has an objective. Finishing one unlocks its letter. Losing a stage, or running past the 2000 deadline, ends the game and you start again.</p>
       <h3>Controls</h3>
       <ul>
-        <li><b>Click</b> a province you hold to select it. Click an enemy next to it to attack. Click an enemy capital once invasions are open.</li>
-        <li><b>Click</b> another province you hold next to the selection to move troops there.</li>
+        <li><b>Click</b> a province you hold to select it and see reachable targets.</li>
+        <li><b>Click any hostile province</b> to issue an automatic attack order against that country. Click the same country again to cancel. Japan starts neutral; clicking Japan declares war. Each nation has one shared army pool, but battles advance the border province by province and enemies can push back across the front.</li>
+        <li>Hostile borders pulse with moving spores, and each capture spreads a pixel-like wave, including naval beachheads. Turn on <b>Reduce motion</b> to disable these effects.</li>
+        <li>Set <b>Attack strength</b> to choose how much of your national army to commit per battle.</li>
+        <li>China joins the Allies against Germany, then fights across Europe with Soviet support. The USSR's later betrayal begins with a delay and unfolds gradually.</li>
+        <li>Troops take time to reach distant fronts. Overseas attacks travel by ship, and hostile nations can launch naval invasions too. Time advances by two days per second at 1x.</li>
+        <li>Drag the grip on the <b>Stages</b> and <b>Log</b> panels to move them. Use −/+ to collapse or expand; focus a grip and use arrow keys to move it.</li>
         <li><b>Drag</b> to pan. <b>Scroll</b> or pinch to zoom. <b>+ / − / Fit</b> buttons also zoom.</li>
         <li><b>Keys:</b> P or Space pause · 1, 2, 4 speed · + − zoom · 0 fit · Esc clear selection · H help.</li>
-        <li>With the map focused (Tab), arrow keys move a cursor, Enter attacks or moves.</li>
+        <li>With the map focused (Tab), arrow keys move a cursor and Enter selects or attacks.</li>
       </ul>
       <h3>Saves</h3>
       <p>Progress saves in this browser. Use <b>Save</b> to copy your progress as text and load it on another device.</p>
