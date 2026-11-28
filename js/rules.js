@@ -115,3 +115,8 @@ export const DEFAULT_DIFFICULTY = "normal";
 export const RIOT_CHECK_DAYS = 10;          // game days between propaganda and riot rolls
 export const EVENT_INTERVAL_DAYS = 45;      // game days between random events (before difficulty)
 export const SUPPLY_SHOCK_DAYS = 60;        // how long a supply shortage halves regrowth
+
+// Attacks take time: troops march for this many game days, then fight on arrival.
+export const ATTACK_TRAVEL_DAYS = 5;
+export const NAVAL_TRAVEL_DAYS = 3;        // a sea attack sets sail: this plus the voyage
+export const NAVAL_DAYS_PER_BLOCK = 0.08;  // game days per 4x4 block of sea crossed

@@ -63,6 +63,9 @@ if (target) {
     return { x: r.left + R.ox + ((n % __dummies.W) + 0.5) * R.s, y: r.top + R.oy + (Math.floor(n / __dummies.W) + 0.5) * R.s };
   }, target);
   await page.mouse.click(npos.x, npos.y);
+  const launched = await page.evaluate(() => __dummies.game.S.pending.length);
+  ok(launched > 0, "clicking the enemy sends troops on the march");
+  await page.evaluate(() => { for (let i = 0; i < 8; i++) __dummies.game.step(1); });
   const after = await page.evaluate((n) => ({ o: __dummies.game.owner[n], t: __dummies.game.troops[n] }), target.n);
   ok(after.o !== before.o || after.t !== before.t, `clicking the enemy attacks it (owner ${before.o} -> ${after.o}, troops ${before.t} -> ${after.t})`);
 }

@@ -69,6 +69,80 @@ for (let p = 1; p < P; p++) {
   nationProvs[pNation[p]].push(p);
 }
 
+// Naval routes. The sea is searched on a coarse grid (4 x 4 cells per block). A province can attack
+// another across the water when a sea route joins a block touching each of them. The route is
+// found when the attack is launched, so the ship can sail along it.
+const SEA_BLOCK = 4;
+const CW = Math.ceil(W / SEA_BLOCK), CH = Math.ceil(H / SEA_BLOCK);
+const blockSea = new Uint8Array(CW * CH);
+const blockAttach = new Map(); // block -> provinces that touch the sea there
+const pBlocks = Array.from({ length: P }, () => []);
+for (let c = 0; c < N; c++) {
+  if (base[c] !== 0) continue;
+  const x = c % W, y = (c - x) / W;
+  const b = Math.floor(y / SEA_BLOCK) * CW + Math.floor(x / SEA_BLOCK);
+  blockSea[b] = 1;
+  for (const n of neighbours(c)) {
+    const q = prov[n];
+    if (!q) continue;
+    let arr = blockAttach.get(b);
+    if (!arr) { arr = []; blockAttach.set(b, arr); }
+    if (!arr.includes(q)) { arr.push(q); pBlocks[q].push(b); }
+  }
+}
+const seaStamp = new Int32Array(CW * CH);
+const seaParent = new Int32Array(CW * CH);
+let seaRun = 0;
+function seaNeighbours(b, out) {
+  out.length = 0;
+  const x = b % CW, y = (b - x) / CW;
+  if (x > 0 && blockSea[b - 1]) out.push(b - 1);
+  if (x < CW - 1 && blockSea[b + 1]) out.push(b + 1);
+  if (y > 0 && blockSea[b - CW]) out.push(b - CW);
+  if (y < CH - 1 && blockSea[b + CW]) out.push(b + CW);
+  return out;
+}
+// Provinces reachable by sea from p (full search, once at load).
+const pNavalSet = Array.from({ length: P }, () => new Set());
+(function buildNavalSets() {
+  const nb = [];
+  for (let p = 1; p < P; p++) {
+    if (!pBlocks[p].length) continue;
+    seaRun++;
+    const q = [];
+    for (const b of pBlocks[p]) { if (seaStamp[b] !== seaRun) { seaStamp[b] = seaRun; q.push(b); } }
+    for (let h = 0; h < q.length; h++) {
+      const b = q[h];
+      for (const o of blockAttach.get(b) || []) if (o !== p) pNavalSet[p].add(o);
+      for (const m of seaNeighbours(b, nb)) if (seaStamp[m] !== seaRun) { seaStamp[m] = seaRun; q.push(m); }
+    }
+  }
+})();
+// The sea route from province a to province b, as fine cell ids of the blocks it crosses. Null if none.
+function seaRoute(a, b) {
+  if (!pBlocks[a].length || !pBlocks[b].length) return null;
+  seaRun++;
+  const goal = new Set(pBlocks[b]);
+  const q = [];
+  for (const s0 of pBlocks[a]) { if (seaStamp[s0] !== seaRun) { seaStamp[s0] = seaRun; seaParent[s0] = -1; q.push(s0); } }
+  const nb = [];
+  let found = -1;
+  for (let h = 0; h < q.length && found < 0; h++) {
+    const x = q[h];
+    if (goal.has(x)) { found = x; break; }
+    for (const m of seaNeighbours(x, nb)) if (seaStamp[m] !== seaRun) { seaStamp[m] = seaRun; seaParent[m] = x; q.push(m); }
+  }
+  if (found < 0) return null;
+  const chain = [];
+  for (let x = found; x !== -1; x = seaParent[x]) chain.push(x);
+  chain.reverse();
+  return chain.map((blk) => {
+    const bx = blk % CW, by = (blk - bx) / CW;
+    const col = Math.min(W - 1, bx * SEA_BLOCK + 2), row = Math.min(H - 1, by * SEA_BLOCK + 2);
+    return row * W + col;
+  });
+}
+
 function nearestCell(name, lon, lat) {
   const id = NAMES.indexOf(name);
   if (id < 0) return null;
@@ -96,6 +170,7 @@ export function freshState(letters = [], difficulty = R.DEFAULT_DIFFICULTY) {
     allianceAccepted: false, declineUntil: 0,
     japanHostile: false, usaChinaTaken: 0, sovietHelpGiven: 0,
     defeatedBy: {}, bots: {}, regenAcc: 0, helpNext: 0, log: [],
+    pending: [],
   };
 }
 
@@ -117,12 +192,14 @@ export class Game {
     this.queue = [];
     this.vn = null;
     this.checkAcc = 0;
+    this.fx = [];      // battle flashes for the renderer (not saved)
   }
 
   // Exposed for the renderer: province of each cell, and the cell that carries each province's number.
   get prov() { return prov; }
   get pLabel() { return pLabel; }
   get P() { return P; }
+  provSize(p) { return pCells[p] ? pCells[p].length : 0; }
 
   /* ---------- construction and saves ---------- */
 
@@ -288,7 +365,7 @@ export class Game {
     if (!fb || fb === "china") return false;
     if (fb === "soviet" && this.S.gameSeconds < this.S.declineUntil) return false;
     if (NAMES[this.pOwner[pt]] === "Germany") return false; // Germany is the Allies' objective
-    const reachable = pAdj[ps].has(pt) || (this.S.stage >= R.INVASION_STAGE && pCoast[ps] && pCoast[pt]);
+    const reachable = pAdj[ps].has(pt) || (this.S.stage >= R.INVASION_STAGE && pNavalSet[ps].has(pt));
     return reachable && this.isHostile(ps, pt);
   }
   canPlayerAttack(src, tgt) { return this.canProvAttack(prov[src], prov[tgt]); }
@@ -346,33 +423,59 @@ export class Game {
 
   /* ---------- combat ---------- */
 
-  // Attack from province ps into pt. Returns false if nothing could be sent.
+  // Launch an attack: the troops leave the attacking province and march. They fight on arrival.
   attackProv(ps, pt, fraction = R.ATTACK_FRACTION) {
     const send = Math.floor(this.pTroops[ps] * fraction);
     if (send < 1) return false;
     const S = this.S;
+    const naval = !pAdj[ps].has(pt);
+    const path = naval ? seaRoute(ps, pt) : null;
+    const travel = naval ? R.NAVAL_TRAVEL_DAYS + (path ? path.length * R.NAVAL_DAYS_PER_BLOCK : 0) : R.ATTACK_TRAVEL_DAYS;
     this.pTroops[ps] -= send;
     this.sync(ps);
+    S.pending.push({ s: ps, t: pt, by: this.pOwner[ps], send, naval, path, start: S.gameSeconds, arrive: S.gameSeconds + travel });
+    return true;
+  }
+
+  resolveAttacks() {
+    const S = this.S;
+    if (!S.pending.length) return;
+    const due = S.pending.filter((a) => a.arrive <= S.gameSeconds);
+    if (!due.length) return;
+    S.pending = S.pending.filter((a) => a.arrive > S.gameSeconds);
+    for (const a of due) this.fight(a);
+    this.fx = this.fx.filter((f) => S.gameSeconds - f.at < 3);
+  }
+
+  // The marching troops meet the defence. Regrowth during the march counts.
+  fight(a) {
+    const S = this.S;
+    const pt = a.t, by = a.by;
+    if (this.pOwner[pt] === by) { // already ours: the troops reinforce it
+      this.pTroops[pt] += a.send;
+      this.sync(pt);
+      return;
+    }
     const defence = this.pTroops[pt];
-    const attackerName = NAMES[this.pOwner[ps]];
-    const attackerFaction = this.factionOfProv(ps);
-    if (send > defence) {
+    const origin = pNation[pt];
+    const attackerFaction = R.FACTION[NAMES[by]] || "passive";
+    const won = a.send > defence;
+    this.fx.push({ p: pt, at: S.gameSeconds, won, naval: !!a.naval });
+    if (won) {
       const prevOwner = this.pOwner[pt];
-      const origin = pNation[pt];
-      this.pOwner[pt] = this.pOwner[ps];
-      this.pTroops[pt] = send - defence;
+      this.pOwner[pt] = by;
+      this.pTroops[pt] = a.send - defence;
       this.sync(pt);
       if (attackerFaction === "china") {
         if (NAMES[prevOwner] === JAPAN || NAMES[origin] === JAPAN) S.japanHostile = true;
         if (NAMES[origin] === "United States") S.usaChinaTaken++;
       }
-      this.checkSurrender(origin, this.pOwner[pt]);
+      this.checkSurrender(origin, by);
     } else {
-      this.pTroops[pt] = defence - send;
+      this.pTroops[pt] = defence - a.send;
       this.sync(pt);
     }
-    if (attackerName === JAPAN) S.japanHostile = true;
-    return true;
+    if (NAMES[by] === JAPAN) S.japanHostile = true;
   }
 
   // A nation surrenders when SURRENDER_FRACTION of its provinces are held by others.
@@ -567,6 +670,7 @@ export class Game {
     while (S.regenAcc >= 1) { S.regenAcc -= 1; this.regen(); }
     this.runBots();
     this.sovietHelp();
+    this.resolveAttacks();
     if (S.gameSeconds >= S.nextRiotCheck) {
       S.nextRiotCheck = S.gameSeconds + R.RIOT_CHECK_DAYS;
       if (S.stage >= 1) this.rollRiotsAndPropaganda();

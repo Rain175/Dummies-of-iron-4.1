@@ -3,8 +3,7 @@
 import * as R from "./rules.js";
 import { W, H, N, NAMES } from "./game.js";
 
-const MIN_NUMBER_ZOOM = 18;   // css px per cell before troop numbers appear
-const MAX_NUMBER_CELLS = 6000;
+const MIN_LABEL_PX = 9;       // a province's troop number shows once it is at least this many css px across
 const MAX_SCALE = 40;         // css px per cell at the closest zoom
 
 // Province outlines as smooth vector paths, built once from the cell borders.
@@ -264,33 +263,111 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
-    // 5. Troop numbers, when zoomed in enough.
-    if (this.showNumbers && this.s >= MIN_NUMBER_ZOOM) this.drawNumbers(g);
+    // 5. Armies on the march and battle flashes, then troop numbers.
+    this.drawMarches(g);
+    if (this.showNumbers) this.drawNumbers(g);
+  }
+
+  // Troops marching between provinces: a dashed trail and a marker that moves along it.
+  // Battle flashes ring the province that was fought over. Both use game time, so pausing freezes them.
+  drawMarches(g) {
+    const ctx = this.ctx, now = g.S.gameSeconds, lab = g.pLabel;
+    const at = (c) => [(c % W) + 0.5, Math.floor(c / W) + 0.5];
+    const k = 1 / this.s;
+    for (const a of g.S.pending) {
+      const s0 = lab[a.s], t0 = lab[a.t];
+      if (s0 < 0 || t0 < 0) continue;
+      const f = Math.min(1, Math.max(0, (now - a.start) / (a.arrive - a.start)));
+      const path = a.naval && a.path ? a.path : null;
+      let x, y;
+      if (path && path.length) {
+        // Ship: sail along the real sea path, with a wake behind it.
+        const pts = [at(s0), ...path.map(at), at(t0)];
+        const along = f * (pts.length - 1);
+        const i = Math.min(pts.length - 2, Math.floor(along));
+        const u = along - i;
+        x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u;
+        y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u;
+        const ang = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+        ctx.strokeStyle = "rgba(200,225,255,0.6)";
+        ctx.lineWidth = 1.2 * k;
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let j = 1; j <= i; j++) ctx.lineTo(pts[j][0], pts[j][1]);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        const L = 7 * k;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(L * 0.8, 0);
+        ctx.lineTo(-L * 0.5, L * 0.45);
+        ctx.lineTo(-L * 0.35, 0);
+        ctx.lineTo(-L * 0.5, -L * 0.45);
+        ctx.closePath();
+        ctx.fillStyle = "#e8f0ff";
+        ctx.fill();
+        ctx.strokeStyle = "#0b0f0d";
+        ctx.lineWidth = 1 * k;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Land march: a dashed trail and a marker.
+        const [sx, sy] = at(s0), [tx, ty] = at(t0);
+        x = sx + (tx - sx) * f; y = sy + (ty - sy) * f;
+        ctx.lineWidth = 1.4 * k;
+        ctx.setLineDash([3 * k, 2 * k]);
+        ctx.strokeStyle = "rgba(201,162,74,0.75)";
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#c9a24a";
+        ctx.beginPath(); ctx.arc(x, y, 4 * k, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#0b0f0d"; ctx.lineWidth = 1 * k; ctx.stroke();
+      }
+      if (this.s >= 6) {
+        ctx.font = `600 ${11 * k}px 'JetBrains Mono', ui-monospace, monospace`;
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillStyle = "#f7f3e3";
+        ctx.fillText(String(Math.floor(a.send)), x, y - 6 * k);
+      }
+    }
+    for (const f of g.fx) {
+      const age = now - f.at;
+      if (age < 0 || age > 1.5) continue;
+      const c = lab[f.p];
+      if (c < 0) continue;
+      const [x, y] = at(c);
+      const q = age / 1.5;
+      ctx.globalAlpha = 1 - q;
+      ctx.lineWidth = (2.5 - 1.5 * q) * k;
+      ctx.strokeStyle = f.won ? "#c9a24a" : "#b5483a";
+      ctx.beginPath(); ctx.arc(x, y, 0.8 + 2.2 * q, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
 
   drawNumbers(g) {
     const ctx = this.ctx;
-    const c0 = Math.max(0, Math.floor(-this.ox / this.s));
-    const c1 = Math.min(W, Math.ceil((this.cw - this.ox) / this.s));
-    const r0 = Math.max(0, Math.floor(-this.oy / this.s));
-    const r1 = Math.min(H, Math.ceil((this.ch - this.oy) / this.s));
-    if ((c1 - c0) * (r1 - r0) > MAX_NUMBER_CELLS) return;
-    ctx.font = "0.42px 'JetBrains Mono', ui-monospace, monospace";
+    const labels = g.pLabel;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.lineWidth = 0.1;
-    ctx.strokeStyle = "rgba(0,0,0,0.75)";
     ctx.fillStyle = "#f7f3e3";
-    const labels = g.pLabel;
+    ctx.strokeStyle = "rgba(0,0,0,0.8)";
     for (let p = 1; p < g.P; p++) {
       const c = labels[p];
       if (c < 0) continue;
+      const size = Math.sqrt(g.provSize(p)) * this.s; // css px across
+      if (size < MIN_LABEL_PX) continue;
       const col = c % W, row = (c - col) / W;
-      if (col < c0 || col >= c1 || row < r0 || row >= r1) continue;
-      if (!g.capForProv(p)) continue;
+      const sx = this.ox + (col + 0.5) * this.s, sy = this.oy + (row + 0.5) * this.s;
+      if (sx < -20 || sy < -20 || sx > this.cw + 20 || sy > this.ch + 20) continue;
+      const px = Math.min(16, Math.max(9, size * 0.4));
+      ctx.font = `600 ${px / this.s}px 'JetBrains Mono', ui-monospace, monospace`;
+      ctx.lineWidth = 2 / this.s;
       const t = String(Math.floor(g.pTroops[p]));
-      ctx.strokeText(t, col + 0.5, row + 0.55);
-      ctx.fillText(t, col + 0.5, row + 0.55);
+      ctx.strokeText(t, col + 0.5, row + 0.5);
+      ctx.fillText(t, col + 0.5, row + 0.5);
     }
   }
 }
