@@ -1,42 +1,29 @@
 // Tunable rules and constants. Edit values here; no logic.
 
 export const START_DATE = Date.UTC(1938, 0, 1);
-export const DEADLINE_DAYS = Math.round((Date.UTC(2000, 11, 31) - START_DATE) / 86400000);
+export const DEADLINE_DAYS = Math.round((Date.UTC(1970, 11, 31) - START_DATE) / 86400000);
 
-// Game time runs at 2 days per second at 1x.
-export const DAYS_PER_SECOND = 2;
+// Game time runs at 1 day per second at 1x.
 export const SPEEDS = [1, 2, 4];
-export const PACE_SECONDS = 900;            // pacing target shown to the player, not a limit
-export const DECLINE_DAYS = 120;             // 60 seconds at 1x and 2 game days per second
-export const ALLY_TIME_LIMIT = 2400;        // Stage 5: Allies must take Berlin within this many game days
-export const BETRAYAL_ATTACK_DELAY = 30;    // game days before the first Soviet betrayal attack
-export const BETRAYAL_ATTACK_INTERVAL = 20; // game days between slow Soviet betrayal attacks
-export const BETRAYAL_ATTACK_FRACTION = 0.03;
+export const PACE_SECONDS = 300;            // pacing target shown to the player, not a limit
+export const DECLINE_SECONDS = 60;          // Stage 3: declining blocks attacks on the USSR this long
+export const ALLY_TIME_LIMIT = 1200;        // Stage 5: Allies must take Berlin within this (prototype value)
 
 // Troops and combat
-// Defence cap per territory cell. Passive nations have none.
-export const DEF_CAP = { china: 14, warlord: 40, axis: 20, allied: 22, usa: 20, soviet: 24 };
+// Defence cap per faction: the most troops a province regrows to. Passive nations have none.
+// Attackers must out-number the defender, so caps sit below what a full stack can send.
+export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 9 };
 export const CAPITAL_BONUS = 2;             // extra cap for a capital province
-export const REGEN_PER_DAY = 0.045;
-export const ATTACK_FRACTION = 0.10;        // share of the national army committed per battle
-export const BOT_ATTACK_FRACTION = 0.06;
-export const ATTACK_DAMAGE_MULTIPLIER = 1.2;
-export const ATTACKER_LOSS_FRACTION = 0.38;
-export const FRONT_DEFENSE_FRACTION = 0.08;
-export const CAPITAL_CAPTURE_FRACTION = 0.85; // damage needed to take a capital rather than exhaust the army
+export const REGEN_PER_SECOND = 0.5;
+export const ATTACK_FRACTION = 0.9;         // share of the attacking stack that is sent
 export const INVASION_STAGE = 3;           // from this stage (Italy on), coastal provinces can launch naval invasions
-export const LAND_TRAVEL_BASE = 3;
-export const LAND_TRAVEL_PER_CELL = 0.05;
-export const SEA_TRAVEL_BASE = 7;
-export const SEA_TRAVEL_PER_CELL = 0.12;
-export const PLAYER_ATTACK_INTERVAL = 3.5;   // automatic attack orders, in game days
-export const BOT_MIN_TROOPS = { warlord: 4, axis: 6, allied: 6, usa: 6, soviet: 6 };
+export const PLAYER_MIN_TROOPS = 2;         // minimum stack to select or attack from
+export const BOT_MIN_TROOPS = 6;            // bots only attack from stacks this big
 
-export const BOT_INTERVAL = { warlord: 3.8, axis: 6, allied: 5, usa: 7, soviet: 5.8 };
+export const BOT_INTERVAL = { warlord: 1.6, axis: 3, allied: 1.6, usa: 4, soviet: 5 };
 
-// Capitals: surrender happens when the capital falls or the national army is exhausted.
+// Capitals: surrender happens when the capital falls.
 export const CAPITALS = {
-  "Chinese warlords": [116.4, 39.9],
   "Empire of Japan": [139.7, 35.7],
   "Italy": [12.5, 41.9],
   "Germany": [13.4, 52.5],
@@ -44,15 +31,7 @@ export const CAPITALS = {
   "USSR": [37.6, 55.8],
 };
 
-export const EUROPE_TARGETS = [
-  "United Kingdom", "France", "Belgium", "Netherlands", "Luxembourg",
-  "Switzerland", "Spain", "Portugal", "Ireland", "Andorra", "Norway", "Sweden",
-  "Denmark", "Finland", "Poland", "Czechoslovakia", "Hungary", "Romania",
-  "Bulgaria", "Yugoslavia", "Albania", "Greece", "Estonia", "Latvia",
-  "Lithuania", "Turkey",
-];
-
-// Anything not listed is passive until it mobilizes for the European front.
+// Factions. Anything not listed is passive: it neither attacks nor can be attacked.
 export const FACTION = {
   "Chinese warlords": "china",
   "Xinjiang": "warlord",

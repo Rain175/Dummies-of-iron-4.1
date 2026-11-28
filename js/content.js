@@ -39,7 +39,7 @@ export const STAGES = [
   {
     title: "Conquer Japan",
     objective: "Take Japan, Korea, Taiwan and Manchuria",
-    note: "Japan remains neutral until you click one of its provinces to declare war. Capture Tokyo to take the Japanese state; Mongolia does not count.",
+    note: "Capture Tokyo to take the Japanese state. Mongolia does not count.",
     scene: "assets/scenes/stage2.png",
     intro: [{ fig: "a", text: "[placeholder] Japan will not stop on its own." }],
     outro: [{ fig: "b", text: "[placeholder] Japan has fallen. Now the north." }],
@@ -48,7 +48,7 @@ export const STAGES = [
   {
     title: "USSR alliance",
     objective: "Form an alliance with the USSR",
-    note: "Accept to form the alliance. Declining blocks your attacks on the USSR for 60 seconds at 1x. The stage stays open.",
+    note: "Accept to form the alliance. Declining blocks your attacks on the USSR for 60 seconds. The stage stays open.",
     decision: true,
     scene: "assets/scenes/stage3.png",
     intro: [{ fig: "b", text: "[placeholder] Stand with us, or stand alone." }],
@@ -66,24 +66,12 @@ export const STAGES = [
   },
   {
     title: "Help the Allies: Germany",
-    objective: "China and the Allies take Germany",
-    note: "China can join the Allied advance. Capture Berlin within 1,200 game days (10 minutes at 1x) or the campaign ends.",
+    objective: "The Allies take Germany",
+    note: "The Allies must capture Berlin within 1,200 game days, which is 20 minutes at 1x. If they fail, the game ends.",
     scene: "assets/scenes/stage5.png",
     intro: [{ fig: "b", text: "[placeholder] Germany is the last wall." }],
     outro: [{ fig: "a", text: "[placeholder] Germany has fallen." }],
     letter: { title: "Letter 5", body: "[placeholder letter text]" },
-  },
-  {
-    title: "The European front",
-    objective: "Conquer the rest of Europe",
-    note: "Advance through every remaining European state. China and the USSR attack in parallel; the USSR is an ally for this campaign.",
-    scene: "assets/scenes/europe.png",
-    intro: [
-      { fig: "a", text: "[placeholder] Germany has fallen, but Europe is not yet united." },
-      { fig: "b", text: "[placeholder] Soviet forces will advance beside us. We must keep the front moving." },
-    ],
-    outro: [{ fig: "a", text: "[placeholder] Europe is under our control. The alliance may not last." }],
-    letter: { title: "Letter 6", body: "[placeholder letter text]" },
   },
   {
     title: "Cold War: the USA",
@@ -92,15 +80,15 @@ export const STAGES = [
     scene: "assets/scenes/stage6.png",
     intro: [{ fig: "a", text: "[placeholder] The Cold War starts now." }],
     outro: [{ fig: "b", text: "[placeholder] The USA is ours." }],
-    letter: { title: "Letter 7", body: "[placeholder letter text]" },
+    letter: { title: "Letter 6", body: "[placeholder letter text]" },
   },
   {
     title: "Betrayal: the USSR",
     objective: "Conquer the USSR",
-    note: "Win condition. Capture Moscow. Soviet forces begin with a delay and launch attacks gradually.",
+    note: "Win condition. Capture Moscow.",
     scene: "assets/scenes/stage7.png",
     intro: [{ fig: "a", text: "[placeholder] The final stage. Take the capital." }],
     outro: [{ fig: "b", text: "[placeholder] The USSR has fallen." }],
-    letter: { title: "Letter 8", body: "[placeholder letter text]" },
+    letter: { title: "Letter 7", body: "[placeholder letter text]" },
   },
 ];
