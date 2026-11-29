@@ -19,4 +19,6 @@ html = html.replace('<link rel="stylesheet" href="styles.css">', "<style>\n" + c
 html = html.replace('<script type="module" src="js/app.js"></script>', "<script>\n" + bundle + "\n</script>")
 assert "js/app.js" not in html and "styles.css" not in html, "unreplaced asset reference"
 (out / "fragment.html").write_text(html)
+wrapper = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + html + '</body></html>\n'
+(out / "local.html").write_text(wrapper)
 print("fragment bytes:", len(html.encode()), "bundle bytes:", len(bundle.encode()))
