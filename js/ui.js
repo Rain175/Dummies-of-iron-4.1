@@ -22,7 +22,7 @@ const LEGEND = [["china", "China"], ["warlord", "Warlords"], ["axis", "Axis"], [
 const DEFAULT_HOVER = "Click a province you hold, then an enemy next to it (or an enemy capital, once you can invade). Drag to pan, scroll to zoom.";
 
 function slot(el, src, label) {
-  el.innerHTML = `<span class="slot">${esc(label)}: ${esc(src)}</span><img alt="" src="${esc(src)}">`;
+  el.innerHTML = `<img alt="" src="${esc(src)}">`;
   const img = el.querySelector("img");
   img.addEventListener("error", () => img.remove());
 }
@@ -71,6 +71,7 @@ export class UI {
     document.querySelectorAll("[data-setting]").forEach((i) => {
       const k = i.dataset.setting;
       if (i.tagName === "SELECT") i.value = s[k] || R.DEFAULT_DIFFICULTY;
+      else if (i.type === "text") i.value = s[k] || "";
       else i.checked = k === "numbers" ? s.numbers !== false : !!s[k];
     });
     const pal = R.FACTION_COLOR[this.r.palette];
@@ -90,7 +91,10 @@ export class UI {
     document.addEventListener("click", (e) => this.onClick(e));
     document.addEventListener("change", (e) => {
       const i = e.target.closest && e.target.closest("[data-setting]");
-      if (i) this.setSetting(i.dataset.setting, i.type === "checkbox" ? i.checked : i.value);
+      if (!i) return;
+      let v = i.type === "checkbox" ? i.checked : i.value;
+      if (i.dataset.setting === "distributeKey") v = String(v).trim().slice(0, 1).toLowerCase() || "d";
+      this.setSetting(i.dataset.setting, v);
     });
     document.addEventListener("keydown", (e) => this.onKey(e));
 
@@ -170,6 +174,11 @@ export class UI {
     if (this.overlay) return;
     const t = e.target;
     if (t && t.closest && t.closest("input,textarea,select")) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1
+      && e.key.toLowerCase() === String(this.app.settings.distributeKey || "d").toLowerCase()) {
+      if (!g.vn) { g.autoDistribute(); this.statDay = -1; this.changed(); }
+      return;
+    }
     const onButton = t && t.tagName === "BUTTON";
     const onCanvas = document.activeElement === this.canvas;
 
@@ -247,6 +256,15 @@ export class UI {
       case "open": return this.openOverlay(v);
       case "close": return this.closeOverlay();
       case "restart": return this.restart(true);
+      case "surrender":
+        if (!this.confirmSurrender) {
+          this.confirmSurrender = true;
+          this.statDay = -1; this.refresh(true);
+          setTimeout(() => { this.confirmSurrender = false; this.statDay = -1; this.refresh(true); }, 4000);
+          return;
+        }
+        this.confirmSurrender = false;
+        return this.restart(true);
       case "dismiss-end": this.endDismissed = true; break;
       case "reset":
         if (!this.confirmReset) {
@@ -396,7 +414,8 @@ export class UI {
         <div class="balance"><span>Your share of troops on the map</span>
           <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(share * 100)}"><i style="width:${(share * 100).toFixed(1)}%"></i></div>
         </div>
-        <div class="row"><button type="button" data-act="autodist" title="Move spare troops from the rear toward the front">Distribute troops to the front</button></div>
+        <div class="row"><button type="button" data-act="autodist" title="Spread spare troops over every province that borders another country">Distribute troops to the border</button>
+          <button type="button" class="danger" data-act="surrender" title="Give up this campaign and start again (letters are kept)">${this.confirmSurrender ? "Click again to surrender" : "Surrender"}</button></div>
       </div>`;
   }
 

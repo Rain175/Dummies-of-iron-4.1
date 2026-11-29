@@ -93,6 +93,9 @@
       <label class="check"><input type="checkbox" data-setting="largeText"> Larger text</label>
       <label class="check"><input type="checkbox" data-setting="numbers"> Show troop numbers when zoomed in</label>
       <label class="check"><input type="checkbox" data-setting="sound"> Sound effects</label>
+      <label class="field">Hotkey to distribute troops to the border (one key)
+        <input type="text" maxlength="1" data-setting="distributeKey" aria-label="Distribute troops hotkey" style="width:4em">
+      </label>
       <label class="field">Difficulty for the next campaign
         <select data-setting="difficulty">
           <option value="easy">Easy</option>
@@ -118,7 +121,7 @@
         <li><b>Click</b> a province you hold to select it. Click an enemy next to it to attack. Click an enemy capital once invasions are open.</li>
         <li><b>Click</b> another province you hold next to the selection to move troops there.</li>
         <li><b>Drag</b> to pan. <b>Scroll</b> or pinch to zoom. <b>+ / − / Fit</b> buttons also zoom.</li>
-        <li><b>Keys:</b> P or Space pause · 1, 2, 4 speed · + − zoom · 0 fit · Esc clear selection · H help.</li>
+        <li><b>Keys:</b> P or Space pause · 1, 2, 4 speed · + − zoom · 0 fit · Esc clear selection · H help · D (or your own key in settings) distributes troops to the border.</li>
         <li>With the map focused (Tab), arrow keys move a cursor, Enter attacks or moves.</li>
       </ul>
       <h3>Saves</h3>

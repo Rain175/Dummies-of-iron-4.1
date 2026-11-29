@@ -282,7 +282,7 @@ export class Game {
     if (!b) return 0;
     if (this.capIsProv[p]) b += R.CAPITAL_BONUS;
     // Clear Europe: enemy-held European provinces are garrisoned harder, so China can lose attacks.
-    if (this.S.stage >= R.EUROPE_STAGE && f !== "china" && f !== "soviet" && R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) b += R.EUROPE_DEFENCE_BONUS;
+    if (this.S.stage >= R.EUROPE_STAGE && f !== "china" && R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) b += R.EUROPE_DEFENCE_BONUS;
     return b;
   }
 
@@ -704,60 +704,45 @@ export class Game {
   }
 
   // Move spare troops from the rear toward the front: one step per press. Front provinces keep their troops.
+  // Spread spare troops from the interior over every China province that borders another owner.
+  // Each border province gets an equal share (up to its cap); the troops come from interior provinces.
   autoDistribute() {
-    const front = (p) => { for (const q of pAdj[p]) if (this.isHostile(p, q)) return true; return false; };
-    const dist = new Int32Array(P).fill(-1);
-    const queue = [];
+    const bordersOther = (p) => {
+      for (const q of pAdj[p]) if (this.pOwner[q] !== this.pOwner[p]) return true;
+      return false;
+    };
+    const fronts = [], donors = [];
+    let spare = 0;
     for (let p = 1; p < P; p++) {
-      if (this.factionOfProv(p) === "china" && front(p)) { dist[p] = 0; queue.push(p); }
-    }
-    for (let h = 0; h < queue.length; h++) {
-      const p = queue[h];
-      for (const n of pAdj[p]) {
-        if (dist[n] < 0 && this.factionOfProv(n) === "china") { dist[n] = dist[p] + 1; queue.push(n); }
-      }
+      if (this.factionOfProv(p) !== "china") continue;
+      if (bordersOther(p)) fronts.push(p);
+      else if (this.pTroops[p] > 2) { const give = this.pTroops[p] - 2; donors.push([p, give]); spare += give; }
     }
     let moved = 0;
-    for (let p = 1; p < P; p++) {
-      if (dist[p] <= 0 || this.pTroops[p] <= 2) continue;
-      let hop = -1;
-      for (const n of pAdj[p]) {
-        if (dist[n] === dist[p] - 1 && this.factionOfProv(n) === "china") { hop = n; break; }
+    let pool = spare;
+    for (let round = 0; round < 20 && pool >= 1 && fronts.length; round++) {
+      const open = fronts.filter((p) => this.capForProv(p) - this.pTroops[p] >= 1);
+      if (!open.length) break;
+      const share = Math.max(1, Math.floor(pool / open.length));
+      for (const p of open) {
+        const amt = Math.min(share, this.capForProv(p) - this.pTroops[p], pool);
+        if (amt < 1) continue;
+        this.pTroops[p] += amt; pool -= amt; moved += amt;
       }
-      if (hop < 0) continue;
-      const amount = Math.min(this.capForProv(hop) - this.pTroops[hop], this.pTroops[p] - 1);
-      if (amount < 1) continue;
-      this.pTroops[p] -= amount;
-      this.pTroops[hop] += amount;
-      moved += amount;
     }
-    // Second step: border provinces that face little enemy strength pass spare troops to a neighbour facing more.
-    const threat = (p) => {
-      let t = 0;
-      for (const q of pAdj[p]) if (this.isHostile(p, q)) t += this.pTroops[q];
-      return t;
-    };
-    for (let p = 1; p < P; p++) {
-      if (this.factionOfProv(p) !== "china" || this.pTroops[p] <= 2) continue;
-      const tp = threat(p);
-      let best = -1, bt = tp;
-      for (const n of pAdj[p]) {
-        if (this.factionOfProv(n) !== "china" || this.capForProv(n) - this.pTroops[n] < 1) continue;
-        const tn = threat(n);
-        if (tn > bt) { bt = tn; best = n; }
-      }
-      if (best < 0) continue;
-      const amount = Math.min(this.capForProv(best) - this.pTroops[best], this.pTroops[p] - 1);
-      if (amount < 1) continue;
-      this.pTroops[p] -= amount;
-      this.pTroops[best] += amount;
-      moved += amount;
+    // The donors pay for what the front took, largest stacks first.
+    let take = moved;
+    donors.sort((a, b) => b[1] - a[1]);
+    for (const [p, give] of donors) {
+      if (take <= 0) break;
+      const t = Math.min(give, take);
+      this.pTroops[p] -= t; take -= t;
     }
     if (moved > 0) {
       this.syncAll();
-      this.log(`Troops moved toward the front (${Math.round(moved)} troops).`);
+      this.log(`Troops moved to ${fronts.length} border provinces (${Math.round(moved)} troops).`);
     } else {
-      this.log("No spare troops to move toward the front.");
+      this.log("No spare troops to move to the border.");
     }
     return moved;
   }

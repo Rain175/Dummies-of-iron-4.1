@@ -11,6 +11,7 @@ const defaults = {
   numbers: true,
   difficulty: "normal",
   sound: true,
+  distributeKey: "d",
 };
 
 const app = { game: null, settings: { ...defaults, ...loadSettings() } };
