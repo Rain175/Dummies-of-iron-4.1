@@ -22,7 +22,7 @@ const LEGEND = [["china", "China"], ["warlord", "Warlords"], ["axis", "Axis"], [
 const DEFAULT_HOVER = "Click a province you hold, then an enemy next to it (or an enemy capital, once you can invade). Drag to pan, scroll to zoom.";
 
 function slot(el, src, label) {
-  el.innerHTML = `<span class="slot">${esc(label)}: ${esc(src)}</span><img alt="" src="${esc(src)}">`;
+  el.innerHTML = `<img alt="" src="${esc(src)}">`;
   const img = el.querySelector("img");
   img.addEventListener("error", () => img.remove());
 }
