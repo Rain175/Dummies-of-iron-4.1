@@ -275,3 +275,8 @@ h3 { font-family: var(--f-display); font-size: 18px; margin: 14px 0 4px; text-tr
   font-size: 0.9rem; text-align: center; pointer-events: none;
 }
 .toast[hidden] { display: none; }
+
+/* Collapsible HUD panels: the header stays, the body hides. */
+.collapse-btn { min-width: 30px; min-height: 30px; padding: 2px 8px; margin-left: auto; font-size: 14px; line-height: 1; }
+.panel.collapsed > .panel-b { display: none; }
+.panel.collapsed > .panel-h { border-bottom: 0; }

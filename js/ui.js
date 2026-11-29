@@ -7,6 +7,10 @@ import { saveGame, saveSettings } from "./storage.js";
 import { Sound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
+const collapseBtn = (id) => {
+  const c = $(id) && $(id).classList.contains("collapsed");
+  return `<button type="button" class="collapse-btn" data-act="collapse" data-v="${id}" aria-expanded="${!c}" aria-label="${c ? "Expand" : "Collapse"} panel">${c ? "\u25B8" : "\u25BE"}</button>`;
+};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (n) => Math.floor(n).toLocaleString("en");
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -231,6 +235,12 @@ export class UI {
       case "decline": g.decline(); break;
       case "clear": this.sel = -1; break;
       case "autodist": g.autoDistribute(); this.statDay = -1; break;
+      case "collapse": {
+        const panel = $(el.dataset.v);
+        if (panel) panel.classList.toggle("collapsed");
+        el.setAttribute("aria-expanded", String(!(panel && panel.classList.contains("collapsed"))));
+        break;
+      }
       case "panels": { const m = $("mission"); m.classList.toggle("show-side"); el.setAttribute("aria-pressed", String(m.classList.contains("show-side"))); break; }
       case "letter": return this.openLetter(Number(v));
       case "vn-skip": g.vnSkip(); break;
@@ -379,7 +389,7 @@ export class UI {
     const enemy = rows.slice(1, 6).reduce((a, [f]) => a + (st[f] ? st[f].troops : 0), 0);
     const share = mine + enemy > 0 ? mine / (mine + enemy) : 0;
     const body = rows.filter(([f]) => st[f]).map(([f, label]) => `<tr><td>${esc(label)}</td><td>${num(st[f].provinces)}</td><td>${num(Math.round(st[f].troops))}</td></tr>`).join("");
-    $("stats").innerHTML = `<div class="panel-h"><span>Statistics</span><span class="tag ${S.difficulty === "nightmare" ? "alert" : "brass"}">${esc(level.label)}</span></div>
+    $("stats").innerHTML = `<div class="panel-h"><span>Statistics</span><span class="tag ${S.difficulty === "nightmare" ? "alert" : "brass"}">${esc(level.label)}</span>${collapseBtn("stats")}</div>
       <div class="panel-b">
         <div class="meter" role="img" aria-label="Difficulty ${esc(level.label)}">${[0, 1, 2, 3].map((i) => `<i class="${i <= levelIdx ? "on" : ""}"></i>`).join("")}</div>
         <table class="stats"><thead><tr><th>Faction</th><th>Provinces</th><th>Troops</th></tr></thead><tbody>${body}</tbody></table>
@@ -394,12 +404,12 @@ export class UI {
     const g = this.g, S = g.S, st = STAGES[S.stage];
     let obj;
     if (S.victory) {
-      obj = `<div class="panel-h"><span>Complete</span><span class="tag brass">Victory</span></div>
+      obj = `<div class="panel-h"><span>Complete</span><span class="tag brass">Victory</span>${collapseBtn("objective-panel")}</div>
         <div class="panel-b"><div class="objective">Victory</div><p>The USSR has fallen. Stage 7 complete.</p></div>`;
     } else {
       const canDecide = g.canDecide();
       obj = `<div class="panel-h"><span>Stage ${S.stage + 1} of ${STAGES.length}</span>
-          <span class="tag ${S.betrayed ? "alert" : "brass"}">${S.betrayed ? "Betrayal" : "Campaign"}</span></div>
+          <span class="tag ${S.betrayed ? "alert" : "brass"}">${S.betrayed ? "Betrayal" : "Campaign"}</span>${collapseBtn("objective-panel")}</div>
         <div class="panel-b">
           <div class="objective">${esc(st.objective)}</div>
           <div class="timer">Stage time <b data-live="stage-time"></b> · pacing target ${R.fmtClock(R.PACE_SECONDS)}</div>
@@ -415,7 +425,7 @@ export class UI {
     }
     $("objective-panel").innerHTML = obj;
 
-    let side = `<div class="panel-h"><span>Stages</span></div><div class="panel-b"><ol class="stages">`;
+    let side = `<div class="panel-h"><span>Stages</span>${collapseBtn("side-panel")}</div><div class="panel-b"><ol class="stages">`;
     STAGES.forEach((s, i) => {
       const done = i < S.stage || S.victory;
       const now = i === S.stage && !S.victory;
