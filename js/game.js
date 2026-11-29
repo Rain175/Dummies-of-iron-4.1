@@ -282,7 +282,7 @@ export class Game {
     if (!b) return 0;
     if (this.capIsProv[p]) b += R.CAPITAL_BONUS;
     // Clear Europe: enemy-held European provinces are garrisoned harder, so China can lose attacks.
-    if (this.S.stage >= R.EUROPE_STAGE && f !== "china" && f !== "soviet" && R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) b += R.EUROPE_DEFENCE_BONUS;
+    if (this.S.stage >= R.EUROPE_STAGE && f !== "china" && R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) b += R.EUROPE_DEFENCE_BONUS;
     return b;
   }
 
