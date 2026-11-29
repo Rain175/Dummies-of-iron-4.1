@@ -10,6 +10,7 @@ const defaults = {
   largeText: false,
   numbers: true,
   difficulty: "normal",
+  sound: true,
 };
 
 const app = { game: null, settings: { ...defaults, ...loadSettings() } };

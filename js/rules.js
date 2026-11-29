@@ -12,7 +12,9 @@ export const ALLY_TIME_LIMIT = 1200;        // Stage 5: Allies must take Berlin 
 // Troops and combat
 // Defence cap per faction: the most troops a province regrows to. Passive nations have none.
 // Attackers must out-number the defender, so caps sit below what a full stack can send.
-export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 13 };  // USSR buffed: 9 -> 13
+export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 13, passive: 10 };  // USSR buffed: 9 -> 13; neutrals hold troops too
+// Clear Europe: enemy-held European provinces (passive nations included) hold this many extra troops.
+export const EUROPE_DEFENCE_BONUS = 15;
 export const CAPITAL_BONUS = 2;             // extra cap for a capital province
 export const REGEN_PER_SECOND = 0.25;
 export const ATTACK_FRACTION = 0.9;         // share of the attacking stack that is sent
@@ -106,13 +108,14 @@ export function fmtDate(days) {
 // propaganda: chance per check that a weak enemy province next to China defects to China.
 // events: random event frequency multiplier.
 export const DIFFICULTY = {
-  easy:      { label: "Easy",      bots: 1.4,  regen: 1.3, riot: 0,    propaganda: 0.06, events: 0.5 },
-  normal:    { label: "Normal",    bots: 1.0,  regen: 1.0, riot: 0.08, propaganda: 0.05, events: 1 },
-  hard:      { label: "Hard",      bots: 0.75, regen: 0.9, riot: 0.14, propaganda: 0.04, events: 1.25 },
-  nightmare: { label: "Nightmare", bots: 0.55, regen: 0.8, riot: 0.22, propaganda: 0.03, events: 1.5 },
+  easy:      { label: "Easy",      bots: 1.4,  regen: 1.3, riot: 0.04, propaganda: 0.06, events: 0.5 },
+  normal:    { label: "Normal",    bots: 1.0,  regen: 1.0, riot: 0.2,  propaganda: 0.05, events: 1 },
+  hard:      { label: "Hard",      bots: 0.75, regen: 0.9, riot: 0.3,  propaganda: 0.04, events: 1.25 },
+  nightmare: { label: "Nightmare", bots: 0.55, regen: 0.8, riot: 0.4,  propaganda: 0.03, events: 1.5 },
 };
 export const DEFAULT_DIFFICULTY = "normal";
-export const RIOT_CHECK_DAYS = 10;          // game days between propaganda and riot rolls
+export const RIOT_CHECK_DAYS = 10;
+export const RIOT_MAX_TROOPS = 6;          // a China province at or below this many troops can riot
 export const EVENT_INTERVAL_DAYS = 45;      // game days between random events (before difficulty)
 export const SUPPLY_SHOCK_DAYS = 60;        // how long a supply shortage halves regrowth
 

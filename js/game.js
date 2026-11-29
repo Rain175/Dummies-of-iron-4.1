@@ -192,7 +192,9 @@ export class Game {
     this.queue = [];
     this.vn = null;
     this.checkAcc = 0;
-    this.fx = [];      // battle flashes for the renderer (not saved)
+    this.fx = [];
+    this.sfxQ = [];
+    this.toast = null;      // battle flashes for the renderer (not saved)
   }
 
   // Exposed for the renderer: province of each cell, and the cell that carries each province's number.
@@ -276,8 +278,12 @@ export class Game {
   capForProv(p) {
     if (!p) return 0;
     const f = this.factionOfProv(p);
-    const b = f ? R.DEF_CAP[f] || 0 : 0;
-    return b ? b + (this.capIsProv[p] ? R.CAPITAL_BONUS : 0) : 0;
+    let b = f ? R.DEF_CAP[f] || 0 : 0;
+    if (!b) return 0;
+    if (this.capIsProv[p]) b += R.CAPITAL_BONUS;
+    // Clear Europe: enemy-held European provinces are garrisoned harder, so China can lose attacks.
+    if (this.S.stage >= R.EUROPE_STAGE && f !== "china" && f !== "soviet" && R.EUROPE_NATIONS.includes(NAMES[pNation[p]])) b += R.EUROPE_DEFENCE_BONUS;
+    return b;
   }
 
   /* ---------- cell queries (the UI works in cells) ---------- */
@@ -290,6 +296,16 @@ export class Game {
   log(msg) {
     this.S.log.unshift(msg);
     if (this.S.log.length > 40) this.S.log.length = 40;
+  }
+  // Players see a toast and a map ring for news; the UI plays the sound. Neither is saved.
+  notify(text, p = 0, kind = "news") {
+    this.toast = { text, id: (this.toast ? this.toast.id : 0) + 1 };
+    if (p) this.fx.push({ p, at: this.S.gameSeconds, won: false, kind });
+    this.sfx(kind === "news" ? "event" : kind);
+  }
+  sfx(name) {
+    this.sfxQ.push(name);
+    if (this.sfxQ.length > 20) this.sfxQ.shift();
   }
   factionOf(c) {
     const p = prov[c];
@@ -434,6 +450,7 @@ export class Game {
     this.pTroops[ps] -= send;
     this.sync(ps);
     S.pending.push({ s: ps, t: pt, by: this.pOwner[ps], send, naval, path, start: S.gameSeconds, arrive: S.gameSeconds + travel });
+    this.sfx(naval ? "ship" : "march");
     return true;
   }
 
@@ -461,6 +478,7 @@ export class Game {
     const attackerFaction = R.FACTION[NAMES[by]] || "passive";
     const won = a.send > defence;
     this.fx.push({ p: pt, at: S.gameSeconds, won, naval: !!a.naval });
+    this.sfx(won ? "win" : "lose");
     if (won) {
       const prevOwner = this.pOwner[pt];
       this.pOwner[pt] = by;
@@ -488,6 +506,7 @@ export class Game {
     // Everything the surrendering nation holds passes over, including provinces it captured from others.
     for (let p = 1; p < P; p++) if (this.pOwner[p] === origin) { this.pOwner[p] = conquerorIdx; this.sync(p); }
     this.S.defeatedBy[name] = R.FACTION[NAMES[conquerorIdx]] || "passive";
+    this.sfx("surrender");
     this.log(`${name} has surrendered to ${NAMES[conquerorIdx]}.`);
   }
 
@@ -604,12 +623,13 @@ export class Game {
     const china = NAMES.indexOf("Chinese warlords");
     if (Math.random() < d.riot && warlord > 0) {
       const cands = [];
-      for (let p = 1; p < P; p++) if (this.factionOfProv(p) === "china" && !this.capIsProv[p] && this.pTroops[p] <= 2) cands.push(p);
+      for (let p = 1; p < P; p++) if (this.factionOfProv(p) === "china" && !this.capIsProv[p] && this.pTroops[p] <= R.RIOT_MAX_TROOPS) cands.push(p);
       if (cands.length) {
         const p = cands[Math.floor(Math.random() * cands.length)];
         this.pOwner[p] = warlord;
         this.sync(p);
         this.log("Riot: one of your provinces rises and falls to local warlords.");
+        this.notify("Riot! A province rises against you.", p, "riot");
       }
     }
     if (Math.random() < d.propaganda) {
@@ -626,6 +646,7 @@ export class Game {
         this.pOwner[p] = china;
         this.sync(p);
         this.log(`Propaganda works: a ${NAMES[origin]} province defects to you.`);
+        this.notify(`Propaganda: a ${NAMES[origin]} province defects to you.`, p, "propaganda");
         this.checkSurrender(origin, china);
       }
     }
@@ -846,6 +867,7 @@ export class Game {
     const idx = this.S.stage;
     if (idx >= STAGES.length) return;
     const st = STAGES[idx];
+    this.sfx("stage");
     this.enqueue({
       title: `Stage ${idx + 1}: ${st.title}`, scene: st.scene, lines: st.outro,
       onDone: () => {

@@ -4,6 +4,7 @@ import { STAGES, FIGURES } from "./content.js";
 import { Game, W, H } from "./game.js";
 import { Renderer } from "./render.js";
 import { saveGame, saveSettings } from "./storage.js";
+import { Sound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -25,6 +26,8 @@ function slot(el, src, label) {
 export class UI {
   constructor(app) {
     this.app = app;
+    this.sound = new Sound();
+    this.toastId = 0;
     this.sel = -1;
     this.kcell = -1;
     this.hover = -1;
@@ -60,6 +63,7 @@ export class UI {
     b.classList.toggle("large-text", !!s.largeText);
     this.r.palette = s.colourBlind ? "colorblind" : "standard";
     this.r.showNumbers = s.numbers !== false;
+    this.sound.enabled = s.sound !== false;
     document.querySelectorAll("[data-setting]").forEach((i) => {
       const k = i.dataset.setting;
       if (i.tagName === "SELECT") i.value = s[k] || R.DEFAULT_DIFFICULTY;
@@ -482,9 +486,27 @@ export class UI {
         ? `Decline (no attacks on USSR, ${R.fmtClock(S.declineUntil - S.gameSeconds)})`
         : "Decline (60s no attacks on USSR)";
     }
+    this.playEffects();
     this.refresh();
     this.updateHover();
     this.r.draw(g, { sel: this.sel, kcell: this.kcell });
+  }
+
+  // Plays queued sound effects and shows the newest toast (news such as riots and propaganda).
+  playEffects() {
+    const g = this.g;
+    while (g.sfxQ.length) this.sound.play(g.sfxQ.shift());
+    const t = g.toast;
+    if (t && t.id !== this.toastId) {
+      this.toastId = t.id;
+      const el = $("toast");
+      if (el) {
+        el.textContent = t.text;
+        el.hidden = false;
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+      }
+    }
   }
 
   updateHover() {

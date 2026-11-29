@@ -266,3 +266,12 @@ h3 { font-family: var(--f-display); font-size: 18px; margin: 14px 0 4px; text-tr
   #mission .zoombar { bottom: auto; top: 128px; }
   #mission .hud-stats .panel-b { max-height: none; }
 }
+
+/* Toast: short news such as riots and propaganda */
+.toast {
+  position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 30;
+  max-width: min(90vw, 420px); padding: 8px 14px; border-radius: 6px;
+  background: rgba(40, 14, 10, 0.92); color: #f7e7d9; border: 1px solid #b5483a;
+  font-size: 0.9rem; text-align: center; pointer-events: none;
+}
+.toast[hidden] { display: none; }
