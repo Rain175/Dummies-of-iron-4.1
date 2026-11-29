@@ -380,7 +380,12 @@ export class Game {
     const fb = this.factionOfProv(pt);
     if (!fb || fb === "china") return false;
     if (fb === "soviet" && this.S.gameSeconds < this.S.declineUntil) return false;
-    if (NAMES[this.pOwner[pt]] === "Germany") return false; // Germany is the Allies' objective
+    // Germany is the Allies' objective, so China leaves German provinces alone. Before the Allies stage,
+    // China may still fight over Italian provinces that Germany has taken, so they never become unattackable.
+    if (NAMES[this.pOwner[pt]] === "Germany") {
+      if (this.S.stage >= R.ALLIES_STAGE) return false;
+      if (NAMES[pNation[pt]] !== "Italy") return false;
+    }
     const reachable = pAdj[ps].has(pt) || (this.S.stage >= R.INVASION_STAGE && pNavalSet[ps].has(pt));
     return reachable && this.isHostile(ps, pt);
   }
