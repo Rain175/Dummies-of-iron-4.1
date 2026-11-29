@@ -575,12 +575,18 @@ export class Game {
         if (!this.isHostile(p, q)) continue;
         if (fac === "soviet" && S.betrayed && this.isChinaCapitalProv(q)) continue;
         // Bots only attack when the send can win, so they do not throw stacks away.
-        if (Math.floor(this.pTroops[p] * R.ATTACK_FRACTION) <= this.pTroops[q]) continue;
+        // Warlords are raiders: they hit China's weakest neighbour even when the odds are poor.
+        if (fac !== "warlord" && Math.floor(this.pTroops[p] * R.ATTACK_FRACTION) <= this.pTroops[q]) continue;
         const preferred = preferName && NAMES[this.pOwner[q]] === preferName;
         pairs.push([p, q, preferred ? 1 : 0]);
       }
     }
     if (pairs.length === 0) return;
+    if (fac === "warlord") {
+      const weakest = pairs.reduce((a, b) => (this.pTroops[b[1]] < this.pTroops[a[1]] ? b : a));
+      this.attackProv(weakest[0], weakest[1]);
+      return;
+    }
     const best = pairs.some((x) => x[2]) ? pairs.filter((x) => x[2]) : pairs;
     const [s, t] = best[Math.floor(Math.random() * best.length)];
     this.attackProv(s, t);

@@ -232,7 +232,7 @@ export class Renderer {
       if (!path) continue;
       let [r, gr, b] = this.provRGB(g, p, pal);
       if (p === selP) { r = 255; gr = 240; b = 200; }
-      else if (targetP[p]) { r = Math.min(255, r + 90); gr *= 0.55; b *= 0.55; }
+      else if (targetP[p]) { r = 255; gr = 176; b = 48; }
       else if (g.capIsProv[p]) { r = Math.min(255, r + 25); gr = Math.min(255, gr + 25); b = Math.min(255, b + 25); }
       ctx.fillStyle = `rgb(${r | 0},${gr | 0},${b | 0})`;
       ctx.fill(path);

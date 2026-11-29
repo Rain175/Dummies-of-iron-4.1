@@ -12,7 +12,7 @@ export const ALLY_TIME_LIMIT = 1200;        // Stage 5: Allies must take Berlin 
 // Troops and combat
 // Defence cap per faction: the most troops a province regrows to. Passive nations have none.
 // Attackers must out-number the defender, so caps sit below what a full stack can send.
-export const DEF_CAP = { china: 14, warlord: 5, axis: 8, allied: 13, usa: 9, soviet: 13, passive: 10 };  // USSR buffed: 9 -> 13; neutrals hold troops too
+export const DEF_CAP = { china: 14, warlord: 12, axis: 8, allied: 13, usa: 9, soviet: 13, passive: 10 };  // USSR buffed: 9 -> 13; neutrals hold troops too
 // Clear Europe: enemy-held European provinces (passive nations included) hold this many extra troops.
 export const EUROPE_DEFENCE_BONUS = 15;
 export const CAPITAL_BONUS = 2;             // extra cap for a capital province
@@ -80,7 +80,7 @@ export const POST_WAR_EASTERN = [
 
 export const FACTION_COLOR = {
   standard: {
-    china: [201, 162, 74], warlord: [143, 63, 44], axis: [79, 93, 107],
+    china: [201, 162, 74], warlord: [127, 255, 212], axis: [79, 93, 107],
     allied: [111, 122, 62], soviet: [138, 47, 47], usa: [62, 95, 134],
   },
   // Okabe-Ito palette, for colour-blind players
